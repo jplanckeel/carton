@@ -1,0 +1,374 @@
+[
+  {
+    "key": "virage",
+    "owners": ["Léa"],
+    "votes": {
+      "Toi": 2,
+      "Inès": 2,
+      "Karim": 2,
+      "Léa": 2
+    },
+    "game": {
+      "name": "Grand Virage",
+      "pitch": "Une course où freiner tard peut tout changer.",
+      "kind": "strategie",
+      "weight": "facile",
+      "minPlayers": 1,
+      "maxPlayers": 6,
+      "bestPlayers": [5, 6],
+      "duration": 60,
+      "learn": 10,
+      "minAge": 8,
+      "steps": [
+        "Choisis ta vitesse et joue autant de cartes.",
+        "Passe le virage sans dépasser la limite, sinon ton moteur chauffe.",
+        "Le premier après trois tours gagne."
+      ],
+      "contents": ["6 voitures", "4 circuits", "110 cartes"],
+      "imageUrl": "/demo/virage.jpg",
+      "bg": "#7E1D1A",
+      "fg": "#FFFFFF",
+      "spine": "#E09A14",
+      "spineFg": "#3A0E0C"
+    }
+  },
+  {
+    "key": "babel",
+    "owners": ["Toi"],
+    "votes": {
+      "Toi": 2,
+      "Inès": 2,
+      "Karim": 1,
+      "Léa": 2
+    },
+    "game": {
+      "name": "Les Jardins de Babel",
+      "pitch": "Fais pousser la terrasse la plus fleurie de la cité.",
+      "kind": "strategie",
+      "weight": "moyen",
+      "minPlayers": 3,
+      "maxPlayers": 7,
+      "bestPlayers": [4, 5, 6],
+      "duration": 40,
+      "learn": 15,
+      "minAge": 10,
+      "steps": [
+        "Garde une carte, passe les autres à ton voisin.",
+        "Construis une terrasse ou plante un jardin.",
+        "Après trois saisons, le plus beau jardin gagne."
+      ],
+      "contents": ["7 cités", "148 cartes", "60 jardins en bois"],
+      "imageUrl": "/demo/babel.jpg",
+      "bg": "#7B2D6B",
+      "fg": "#FFFFFF",
+      "spine": "#F6A6B8",
+      "spineFg": "#3F1440"
+    }
+  },
+  {
+    "key": "songes",
+    "owners": ["Karim", "Maud"],
+    "votes": {
+      "Toi": 1,
+      "Inès": 1,
+      "Karim": 2,
+      "Léa": 1
+    },
+    "game": {
+      "name": "Songes",
+      "pitch": "Raconte un rêve, les autres devinent ton image.",
+      "kind": "ambiance",
+      "weight": "facile",
+      "minPlayers": 3,
+      "maxPlayers": 6,
+      "bestPlayers": [5, 6],
+      "duration": 30,
+      "learn": 5,
+      "minAge": 8,
+      "steps": [
+        "Donne un indice sur l’une de tes images.",
+        "Chacun glisse une image qui pourrait correspondre.",
+        "Retrouvez la bonne, sans tomber dans les pièges."
+      ],
+      "contents": ["84 images", "36 jetons", "6 lapins de lune"],
+      "imageUrl": "/demo/songes.jpg",
+      "bg": "#12325C",
+      "fg": "#FFFFFF",
+      "spine": "#2C6CAB",
+      "spineFg": "#FFFFFF"
+    }
+  },
+  {
+    "key": "pelemele",
+    "owners": ["Karim"],
+    "votes": {
+      "Toi": 1,
+      "Inès": 2,
+      "Karim": 2,
+      "Léa": 1
+    },
+    "game": {
+      "name": "Pêle-Mêle",
+      "pitch": "Un mot à faire deviner, tous en même temps.",
+      "kind": "ambiance",
+      "weight": "facile",
+      "minPlayers": 3,
+      "maxPlayers": 8,
+      "bestPlayers": [5, 6, 7],
+      "duration": 20,
+      "learn": 3,
+      "minAge": 8,
+      "steps": [
+        "Une personne ferme les yeux, les autres voient le mot.",
+        "Chacun écrit un seul indice.",
+        "Les indices identiques s’annulent."
+      ],
+      "contents": ["110 cartes", "7 ardoises", "7 feutres"],
+      "imageUrl": "/demo/pelemele.jpg",
+      "bg": "#FFC421",
+      "fg": "#231942",
+      "spine": "#F2542D",
+      "spineFg": "#231942"
+    }
+  },
+  {
+    "key": "kraken",
+    "owners": ["Inès"],
+    "votes": {
+      "Toi": 1,
+      "Inès": 2,
+      "Karim": 1,
+      "Léa": 1
+    },
+    "game": {
+      "name": "Kraken Bistro",
+      "pitch": "Huit bras en cuisine, et jamais assez de plats.",
+      "kind": "ambiance",
+      "weight": "facile",
+      "minPlayers": 2,
+      "maxPlayers": 6,
+      "bestPlayers": [4, 5],
+      "duration": 30,
+      "learn": 8,
+      "minAge": 8,
+      "steps": [
+        "Lance les dés et garde les ingrédients utiles.",
+        "Sers tes clients avant qu’ils s’impatientent.",
+        "Dix pourboires et tu gagnes."
+      ],
+      "contents": ["8 dés", "64 commandes", "40 pourboires"],
+      "imageUrl": "/demo/kraken.jpg",
+      "bg": "#F47B20",
+      "fg": "#17324D",
+      "spine": "#17324D",
+      "spineFg": "#FFF3DC"
+    }
+  },
+  {
+    "key": "phare",
+    "owners": ["Inès"],
+    "votes": {
+      "Toi": 1,
+      "Inès": 1,
+      "Karim": 1,
+      "Léa": 2
+    },
+    "game": {
+      "name": "Le Phare aux fantômes",
+      "pitch": "Aidez un fantôme muet à retrouver sa mémoire.",
+      "kind": "cooperatif",
+      "weight": "moyen",
+      "minPlayers": 2,
+      "maxPlayers": 7,
+      "bestPlayers": [4, 5, 6],
+      "duration": 45,
+      "learn": 15,
+      "minAge": 10,
+      "steps": [
+        "Le fantôme donne des visions, sans parler.",
+        "Le groupe en déduit un lieu et un objet.",
+        "Résolvez l’énigme avant l’aube, tous ensemble."
+      ],
+      "contents": ["1 fantôme", "56 visions", "6 intuitions"],
+      "imageUrl": "/demo/phare.jpg",
+      "bg": "#2B2168",
+      "fg": "#FFFFFF",
+      "spine": "#E4475B",
+      "spineFg": "#1C0E3B"
+    }
+  },
+  {
+    "key": "zeste",
+    "owners": ["Tom"],
+    "votes": {
+      "Toi": 1,
+      "Inès": 0,
+      "Karim": 1,
+      "Léa": 0
+    },
+    "game": {
+      "name": "Zeste",
+      "pitch": "Un jeu de cartes acide où il faut finir léger.",
+      "kind": "ambiance",
+      "weight": "facile",
+      "minPlayers": 2,
+      "maxPlayers": 8,
+      "bestPlayers": [4, 5, 6],
+      "duration": 25,
+      "learn": 3,
+      "minAge": 8,
+      "steps": [
+        "Échange ou retourne une carte.",
+        "Aligne trois agrumes pour les éliminer.",
+        "Le plus petit score l’emporte."
+      ],
+      "contents": ["150 cartes", "1 bloc de score"],
+      "imageUrl": "/demo/zeste.jpg",
+      "bg": "#BFE36B",
+      "fg": "#14532D",
+      "spine": "#1F6E3A",
+      "spineFg": "#FFFFFF"
+    }
+  },
+  {
+    "key": "renard",
+    "owners": ["Toi"],
+    "votes": {
+      "Toi": 1,
+      "Inès": 1,
+      "Karim": 2,
+      "Léa": 0
+    },
+    "game": {
+      "name": "Nom d’un renard !",
+      "pitch": "Un voleur est parmi vous, et il ment très bien.",
+      "kind": "ambiance",
+      "weight": "facile",
+      "minPlayers": 3,
+      "maxPlayers": 8,
+      "bestPlayers": [6, 7, 8],
+      "duration": 20,
+      "learn": 4,
+      "minAge": 8,
+      "steps": ["Reçois un rôle secret.", "Pose une question à qui tu veux.", "Votez pour démasquer le renard."],
+      "contents": ["8 rôles secrets", "24 questions", "1 masque"],
+      "imageUrl": "/demo/renard.jpg",
+      "bg": "#8FC7F2",
+      "fg": "#17305E",
+      "spine": "#2559AE",
+      "spineFg": "#FFFFFF"
+    }
+  },
+  {
+    "key": "faience",
+    "owners": ["Toi"],
+    "votes": {},
+    "game": {
+      "name": "Faïence",
+      "pitch": "Compose la plus belle façade, carreau par carreau.",
+      "kind": "strategie",
+      "weight": "facile",
+      "minPlayers": 2,
+      "maxPlayers": 4,
+      "bestPlayers": [2, 3],
+      "duration": 45,
+      "learn": 8,
+      "minAge": 8,
+      "steps": [
+        "Prends tous les carreaux d’une couleur.",
+        "Complète une ligne pour décorer ton mur.",
+        "Une rangée finie met fin à la partie."
+      ],
+      "contents": ["100 carreaux", "4 murs", "1 sac"],
+      "imageUrl": "/demo/faience.jpg",
+      "bg": "#1552A6",
+      "fg": "#FFFFFF",
+      "spine": "#F2A33A",
+      "spineFg": "#0F2F63"
+    }
+  },
+  {
+    "key": "cap",
+    "owners": ["Tom"],
+    "votes": {},
+    "game": {
+      "name": "Cap Pôle",
+      "pitch": "Un seul bateau pour sauver toute l’expédition.",
+      "kind": "cooperatif",
+      "weight": "moyen",
+      "minPlayers": 2,
+      "maxPlayers": 4,
+      "bestPlayers": [3, 4],
+      "duration": 45,
+      "learn": 12,
+      "minAge": 9,
+      "steps": [
+        "Répartissez-vous les rôles à bord.",
+        "Brisez la glace et partagez le charbon.",
+        "Ramenez tout le monde avant l’hiver."
+      ],
+      "contents": ["1 navire", "5 rôles", "58 cartes"],
+      "imageUrl": "/demo/cap.jpg",
+      "bg": "#0A5568",
+      "fg": "#FFFFFF",
+      "spine": "#C93A20",
+      "spineFg": "#FFFFFF"
+    }
+  },
+  {
+    "key": "canopee",
+    "owners": ["Maud"],
+    "votes": {},
+    "game": {
+      "name": "Sous la canopée",
+      "pitch": "Attire les oiseaux les plus rares dans ta forêt.",
+      "kind": "strategie",
+      "weight": "moyen",
+      "minPlayers": 1,
+      "maxPlayers": 5,
+      "bestPlayers": [2, 3, 4],
+      "duration": 70,
+      "learn": 20,
+      "minAge": 10,
+      "steps": [
+        "Plante un arbre ou nourris un oiseau.",
+        "Chaque oiseau déclenche un nouvel effet.",
+        "Quatre saisons pour bâtir ta forêt."
+      ],
+      "contents": ["170 oiseaux", "75 graines", "5 forêts"],
+      "imageUrl": "/demo/canopee.jpg",
+      "bg": "#0B4A3C",
+      "fg": "#FFFFFF",
+      "spine": "#7CC38A",
+      "spineFg": "#0B3A2F"
+    }
+  },
+  {
+    "key": "ganymede",
+    "owners": ["Léa"],
+    "votes": {},
+    "game": {
+      "name": "Colonie Ganymède",
+      "pitch": "Bâtis la première ville sur une lune de Jupiter.",
+      "kind": "strategie",
+      "weight": "costaud",
+      "minPlayers": 1,
+      "maxPlayers": 5,
+      "bestPlayers": [3, 4],
+      "duration": 120,
+      "learn": 30,
+      "minAge": 12,
+      "steps": [
+        "Joue des projets pour développer ta colonie.",
+        "Chauffe la lune et fais couler l’eau.",
+        "La colonie la plus prospère gagne."
+      ],
+      "contents": ["208 projets", "200 cubes", "1 lune"],
+      "imageUrl": "/demo/ganymede.jpg",
+      "bg": "#7A2A18",
+      "fg": "#FFFFFF",
+      "spine": "#E9853B",
+      "spineFg": "#35100E"
+    }
+  }
+]

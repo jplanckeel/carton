@@ -1,0 +1,166 @@
+import { type Browser, expect, type Page, test } from '@playwright/test'
+
+// Une soirée entière, du compte de l'hôte au gagnant de la dernière partie.
+
+async function phone(browser: Browser): Promise<Page> {
+  const context = await browser.newContext()
+  return context.newPage()
+}
+
+async function signUp(page: Page, name: string) {
+  const email = `${name.toLowerCase()}-${Date.now()}@example.fr`
+  await page.goto('/')
+  await page.getByRole('link', { name: 'Commencer' }).click()
+  await page.getByLabel('Adresse email').fill(email)
+  await page.getByRole('button', { name: 'Recevoir mon code' }).click()
+  const code = await page.getByText('Mode développement').locator('strong').innerText()
+  await page.getByLabel('Code à six chiffres').fill(code)
+  await expect(page.getByRole('heading', { name: 'Choisis ton pion' })).toBeVisible()
+  await page.getByLabel('Ton prénom').fill(name)
+  await page.getByRole('button', { name: 'C’est moi' }).click()
+}
+
+async function addGame(page: Page, name: string, minutes: string) {
+  await page.goto('/jeux/ajouter')
+  await page.getByRole('button', { name: 'Remplir une fiche' }).click()
+  await page.getByLabel('Nom du jeu').fill(name)
+  await page.getByRole('button', { name: minutes, exact: true }).click()
+  await page.getByRole('button', { name: 'Ajouter à ma collection' }).click()
+  await expect(page.getByText(`${name} est dans ta collection`)).toBeVisible()
+}
+
+test('une soirée du début à la fin', async ({ browser }) => {
+  const host = await phone(browser)
+  const lea = await phone(browser)
+  const tom = await phone(browser)
+
+  await signUp(host, 'Jeremy')
+  await expect(host.getByRole('heading', { name: 'Mes soirées' })).toBeVisible()
+  await addGame(host, 'Kraken Bistro', '30 min')
+  await signUp(lea, 'Lea')
+  await addGame(lea, 'Grand Virage', '45 min')
+  await addGame(lea, 'Songes', '30 min')
+
+  // L'hôte crée la soirée et récupère le message pour WhatsApp.
+  await host.goto('/soirees/nouvelle')
+  await host.getByLabel('Adresse').fill('12 rue des Lilas, Lyon')
+  await host.getByRole('button', { name: 'Un joueur de moins' }).click()
+  await host.getByRole('button', { name: 'Un joueur de moins' }).click()
+  await host.getByRole('button', { name: 'Créer et inviter' }).click()
+  const whatsapp = await host.getByRole('link', { name: 'Envoyer sur WhatsApp' }).getAttribute('href')
+  const message = new URL(whatsapp ?? '').searchParams.get('text') ?? ''
+  expect(message).toContain('chez Jeremy')
+  const link = message.split('\n').at(-1) ?? ''
+  expect(link).toContain('/s/')
+  await host.getByRole('button', { name: 'Fermer' }).click()
+
+  // Léa a un compte : elle vient et apporte ses jeux.
+  await lea.goto(link)
+  await expect(lea.getByText('Jeremy t’invite à jouer')).toBeVisible()
+  await expect(lea.getByText('rue des Lilas')).toHaveCount(0)
+  await lea.getByRole('button', { name: 'Je viens' }).click()
+  await lea.getByRole('button', { name: 'Je viens', exact: true }).click()
+  await expect(lea.getByText('12 rue des Lilas')).toBeVisible()
+
+  // L'agenda : Google, puis le fichier du téléphone.
+  await lea.getByRole('button', { name: 'Ajouter à mon agenda' }).click()
+  const google = new URL((await lea.getByRole('link', { name: 'Google Agenda' }).getAttribute('href')) ?? '')
+  expect(google.searchParams.get('location')).toBe('12 rue des Lilas, Lyon')
+  const file = await lea.getByRole('link', { name: /Agenda du téléphone|Agenda Apple/ }).getAttribute('href')
+  const ics = await lea.request.get(file ?? '')
+  expect(ics.headers()['content-type']).toContain('text/calendar')
+  expect(await ics.text()).toContain('BEGIN:VEVENT')
+  await lea.getByRole('button', { name: 'Fermer' }).click()
+
+  // Elle vote : trois jeux, trois façons de voter.
+  await lea.getByRole('button', { name: 'Choisir mes jeux' }).click()
+  await expect(lea.getByText('1 sur 3')).toBeVisible()
+  for (let i = 1; i <= 3; i++) {
+    await expect(lea.getByText(`${i} sur 3`)).toBeVisible()
+    await lea.getByRole('button', { name: 'Très envie' }).click()
+  }
+  await expect(lea.getByRole('heading', { name: 'C’est noté' })).toBeVisible()
+
+  // Tom n'a pas de compte et glisse une boîte à gauche.
+  await tom.goto(link)
+  await tom.getByRole('button', { name: 'Je viens' }).click()
+  await tom.getByLabel('Ton prénom').fill('Tom')
+  await tom.getByRole('button', { name: 'Rigoler' }).click()
+  await tom.getByRole('button', { name: 'Je viens', exact: true }).click()
+  await tom.getByRole('button', { name: 'Choisir mes jeux' }).click()
+  await expect(tom.getByText('1 sur 3')).toBeVisible()
+  const refused = await tom.getByRole('heading', { level: 1 }).innerText()
+  const box = await tom
+    .getByAltText(/Boîte du jeu/)
+    .or(tom.getByLabel(/Boîte du jeu/))
+    .first()
+    .boundingBox()
+  if (!box) throw new Error('boîte introuvable')
+  await tom.mouse.move(box.x + 120, box.y + 120)
+  await tom.mouse.down()
+  await tom.mouse.move(box.x - 40, box.y + 124, { steps: 8 })
+  await expect(tom.locator('span[aria-hidden]', { hasText: 'Pas ce soir' })).toBeVisible()
+  await tom.mouse.up()
+  await expect(tom.getByText('2 sur 3')).toBeVisible()
+  await tom.getByRole('button', { name: 'Très envie' }).click()
+  await expect(tom.getByText('3 sur 3')).toBeVisible()
+  await tom.getByRole('button', { name: 'Très envie' }).click()
+  await expect(tom.getByText(/fait envie à 2 d’entre vous/)).toBeVisible()
+  await expect(tom.getByRole('button', { name: `${refused} : Pas ce soir. Changer mon vote` })).toBeVisible()
+
+  // Tom ferme et rouvre le lien : on le reconnaît.
+  await tom.goto(link)
+  await expect(tom.getByText('Tom (toi)')).toBeVisible()
+
+  // Les sacs, et la liste pour WhatsApp.
+  await host.goto(`${link}/sacs`)
+  await expect(host.getByText('Un seul sac suffit')).toBeVisible()
+  await expect(host.getByText('Déjà chez toi :')).toBeVisible()
+  await host.getByRole('button', { name: 'Envoyer la liste' }).click()
+  const list = new URL(
+    (await host.getByRole('link', { name: 'Envoyer sur WhatsApp' }).getAttribute('href')) ?? '',
+  ).searchParams.get('text')
+  expect(list).toMatch(/• Lea : (Grand Virage et Songes|Songes et Grand Virage)/)
+  await host.getByRole('button', { name: 'Fermer' }).click()
+
+  // Léa annule : tout se recalcule.
+  await host.getByRole('button', { name: /^Lea vient/ }).click()
+  await expect(host.getByText(/Sans Lea, on se passe de/)).toBeVisible()
+  await host.getByRole('button', { name: /^Lea ne vient pas/ }).click()
+  await expect(host.getByText(/Avec Lea/)).toBeVisible()
+
+  // Le soir même : l'hôte avance la date pour le test.
+  const now = Date.now()
+  const slug = link.split('/s/')[1]
+  const moved = await host.request.patch(`/api/events/${slug}`, {
+    data: { startsAt: new Date(now - 60_000).toISOString(), endsAt: new Date(now + 3 * 3600_000).toISOString() },
+  })
+  expect(moved.ok()).toBe(true)
+  await host.goto(link)
+  const count = Number((await host.getByText(/Partie 1 sur/).innerText()).split(' ').at(-1))
+  for (let i = 0; i < count; i++) {
+    await host.getByRole('button', { name: 'Partie terminée' }).click()
+    await host.getByRole('button', { name: 'Tom', exact: true }).click()
+  }
+  await expect(host.getByRole('heading', { name: 'Merci, et à bientôt' })).toBeVisible()
+  await expect(host.getByText('Tom mène')).toBeVisible()
+})
+
+test('un lien inconnu et une page inconnue', async ({ page }) => {
+  await page.goto('/s/nimportequoi')
+  await expect(page.getByText('Cette soirée n’existe pas ou plus.')).toBeVisible()
+  await page.goto('/perdu')
+  await expect(page.getByText('Cette page n’existe pas.')).toBeVisible()
+})
+
+test('l’app s’ouvre sans réseau une fois installée', async ({ browser }) => {
+  const context = await browser.newContext({ serviceWorkers: 'allow' })
+  const page = await context.newPage()
+  await page.goto('/')
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => null))
+  await page.reload()
+  await context.setOffline(true)
+  await page.goto('/jeux')
+  await expect(page.getByText(/Pas de réseau/)).toBeVisible({ timeout: 15_000 })
+  await context.close()
+})

@@ -1,1 +1,57 @@
-# carton
+<p>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="brand/carton-logo-nuit.svg" />
+    <img src="brand/carton-logo.svg" alt="Carton" height="90" />
+  </picture>
+</p>
+
+Carton organise les soirées jeux de société : on met ses jeux en commun, tout le monde vote, et l'app dit à quoi on joue et qui ramène quoi.
+
+![L'invitation, le vote, le programme et les sacs](docs/captures.jpg)
+
+## Ce que ça fait
+
+- **Une ludothèque partagée.** Chacun range ses jeux dans son compte et les partage avec sa bande. On cherche en écrivant « rigolo à 6 en 30 min ».
+- **Un lien par soirée.** L'hôte l'envoie sur WhatsApp. Les invités répondent, choisissent un pion et votent sans créer de compte.
+- **Un programme automatique.** Il tient compte des votes, du nombre de joueurs, de la durée et des envies, puis limite le nombre de personnes qui portent des boîtes.
+- **Qui ramène quoi.** Si quelqu'un annule, tout se recalcule. La liste part sur WhatsApp, pour le groupe ou personne par personne.
+- **L'agenda.** Google Agenda, Outlook, ou un fichier `.ics` pour l'iPhone et les autres.
+- **Le soir même.** La partie en cours, la suivante, et qui a gagné.
+
+L'app s'installe sur l'écran d'accueil et suit le mode nuit du téléphone.
+
+## Démarrer
+
+Il faut Node 24 (ou 22.18 au moins) et Docker (pour la base).
+
+```sh
+make install
+make demo     # une soirée fictive, avec 12 jeux inventés
+make dev      # http://localhost:5173
+```
+
+Connecte-toi avec `demo@carton.local` : en développement, le code s'affiche à l'écran. L'invitation de démo est sur http://localhost:5173/s/demo-soiree-jeux, à ouvrir dans une fenêtre privée pour jouer un invité.
+
+| Commande | Effet |
+| --- | --- |
+| `make check` | format, types et règles de code |
+| `make test` | tests de l'API (sur une vraie base) et de l'app |
+| `make e2e` | une soirée entière dans un navigateur |
+| `make build` | l'image Docker |
+
+## Mettre en ligne
+
+Carton est une seule image Docker et une base PostgreSQL. La marche à suivre avec Dokploy et Brevo est dans [docs/deploiement.md](docs/deploiement.md).
+
+## Comprendre le code
+
+Tout est en TypeScript : l'API avec Hono et PostgreSQL dans `api/`, l'app React dans `web/`.
+
+- [docs/architecture.md](docs/architecture.md) : les dossiers, le trajet d'une demande, le calcul du programme.
+- [docs/decisions.md](docs/decisions.md) : les choix faits et pourquoi.
+- [docs/boardgamegeek.md](docs/boardgamegeek.md) : brancher la recherche de jeux, et ses conditions.
+- [docs/feuille-de-route.md](docs/feuille-de-route.md) : ce qui reste avant l'ouverture au public, et la suite.
+
+## Licence
+
+Aucune licence n'est choisie pour l'instant : par défaut, tous les droits sont réservés. La police Gabarito est sous licence SIL Open Font (`api/src/share/fonts/OFL.txt`).
