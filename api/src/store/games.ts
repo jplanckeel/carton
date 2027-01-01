@@ -30,11 +30,24 @@ export function toGame({ bggId, barcode, bggAverage, bggVoters, ...game }: GameR
 }
 
 /** Ce qu'un propriétaire a écrit sur son jeu, pour une table collection nommée c. */
-export const OWNER_TEXT = `c.pitch AS "ownPitch", c.steps AS "ownSteps"`
+export const OWNER_TEXT = `c.pitch AS "ownPitch", c.steps AS "ownSteps", c.score_lines AS "ownScore"`
 
 export interface OwnerText {
   ownPitch: string | null
   ownSteps: string[] | null
+  ownScore: string[] | null
+}
+
+/** Met sur la fiche ce qu'un propriétaire a écrit. Le premier parle pour tous ; `first` passe devant. */
+export function tell(game: Game, { ownPitch, ownSteps, ownScore }: OwnerText, told: Set<string>, first = false) {
+  const free = (part: string) => {
+    const key = `${part} ${game.id}`
+    if (told.has(key) && !first) return false
+    told.add(key)
+    return true
+  }
+  if (ownPitch !== null && free('text')) Object.assign(game, { pitch: ownPitch, steps: ownSteps ?? [] })
+  if (ownScore !== null && free('score')) game.scoreLines = ownScore
 }
 
 /** Qui cherche : un compte, ou un invité sans compte pour une soirée. */
@@ -218,6 +231,14 @@ export function describeGame(db: Queryable, userId: string, gameId: string, pitc
   ])
 }
 
+/** Enregistre les lignes de score de ce compte pour son jeu. Aucune : celles d'origine reviennent. */
+export const describeScore = (db: Queryable, userId: string, gameId: string, lines: string[]) =>
+  change(db, 'UPDATE collection SET score_lines = $3 WHERE user_id = $1 AND game_id = $2', [
+    userId,
+    gameId,
+    lines.length > 0 ? lines : null,
+  ])
+
 /** Renvoie les jeux de ce compte et ceux de ses groupes. */
 export async function library(db: Queryable, userId: string): Promise<OwnedGame[]> {
   const rows = await many<GameRow & OwnerText & { ownerId: string; ownerName: string; ownerColor: string }>(
@@ -233,15 +254,12 @@ export async function library(db: Queryable, userId: string): Promise<OwnedGame[
   )
   const games = new Map<string, OwnedGame>()
   const told = new Set<string>()
-  for (const { ownerId, ownerName, ownerColor, ownPitch, ownSteps, ...row } of rows) {
+  for (const { ownerId, ownerName, ownerColor, ownPitch, ownSteps, ownScore, ...row } of rows) {
     const game = games.get(row.id) ?? { ...toGame(row), owners: [], mine: false }
     game.owners.push({ userId: ownerId, name: ownerName, color: ownerColor })
     game.mine ||= ownerId === userId
     // Son propre texte d'abord, sinon celui d'un ami.
-    if (ownPitch !== null && (ownerId === userId || !told.has(row.id))) {
-      Object.assign(game, { pitch: ownPitch, steps: ownSteps ?? [] })
-      told.add(row.id)
-    }
+    tell(game, { ownPitch, ownSteps, ownScore }, told, ownerId === userId)
     games.set(row.id, game)
   }
   return [...games.values()]

@@ -1,11 +1,20 @@
 // Les lignes de la fiche de score des jeux connus. Un jeu absent d'ici se note
-// manche par manche. On cherche par nom : une fiche faite à la main n'a pas de
+// manche par manche, sauf si son propriétaire a écrit ses lignes. Ce que vaut
+// chaque chose est entre parenthèses. On cherche par nom : une fiche faite à la main n'a pas de
 // numéro BoardGameGeek.
 
 const SHEETS: [names: string[], lines: string[]][] = [
   [
     ['7 Wonders', '7 Wonders (Second Edition)'],
-    ['Conflits militaires', 'Trésor', 'Merveille', 'Bâtiments civils', 'Science', 'Commerce', 'Guildes'],
+    [
+      'Conflits militaires',
+      'Trésor (1 point pour 3 pièces)',
+      'Merveille',
+      'Bâtiments civils',
+      'Science',
+      'Commerce',
+      'Guildes',
+    ],
   ],
   [
     ['7 Wonders Duel'],
@@ -17,7 +26,7 @@ const SHEETS: [names: string[], lines: string[]][] = [
       'Guildes',
       'Merveilles',
       'Jetons Progrès',
-      'Trésor',
+      'Trésor (1 point pour 3 pièces)',
     ],
   ],
   [
@@ -30,16 +39,33 @@ const SHEETS: [names: string[], lines: string[]][] = [
       'Moutons',
       'Sangliers',
       'Bœufs',
-      'Cases inutilisées',
-      'Étables clôturées',
-      'Pièces (argile, pierre)',
-      'Famille',
+      'Cases inutilisées (−1 chacune)',
+      'Étables clôturées (1 chacune)',
+      'Pièces (argile 1, pierre 2)',
+      'Famille (3 par personne)',
       'Cartes',
       'Bonus',
     ],
   ],
-  [['Azul'], ['Pendant la partie', 'Lignes complètes', 'Colonnes complètes', 'Couleurs complètes']],
-  [['Carcassonne'], ['Pendant la partie', 'Routes inachevées', 'Villes inachevées', 'Abbayes inachevées', 'Prés']],
+  [
+    ['Azul'],
+    [
+      'Pendant la partie',
+      'Lignes complètes (2 chacune)',
+      'Colonnes complètes (7 chacune)',
+      'Couleurs complètes (10 chacune)',
+    ],
+  ],
+  [
+    ['Carcassonne'],
+    [
+      'Pendant la partie',
+      'Routes inachevées (1 par tuile)',
+      'Villes inachevées (1 par tuile et blason)',
+      'Abbayes inachevées (1 par tuile)',
+      'Prés (3 par ville achevée)',
+    ],
+  ],
   [
     ['Cascadia'],
     [
@@ -54,32 +80,61 @@ const SHEETS: [names: string[], lines: string[]][] = [
       'Marais',
       'Rivières',
       'Bonus d’habitats',
-      'Jetons Nature',
+      'Jetons Nature (1 chacun)',
     ],
   ],
   [
     ['Catan', 'Les Colons de Catane'],
-    ['Colonies', 'Villes', 'Route la plus longue', 'Armée la plus puissante', 'Cartes Victoire'],
+    [
+      'Colonies (1 chacune)',
+      'Villes (2 chacune)',
+      'Route la plus longue (2)',
+      'Armée la plus puissante (2)',
+      'Cartes Victoire (1 chacune)',
+    ],
   ],
   [['Everdell'], ['Cartes', 'Jetons de points', 'Bonus Prospérité', 'Voyage', 'Événements']],
   [['Harmonies'], ['Arbres', 'Montagnes', 'Champs', 'Eau', 'Bâtiments', 'Cartes Animal']],
   [['Splendor'], ['Cartes', 'Nobles']],
   [
     ['Sushi Go!', 'Sushi Go'],
-    ['Manche 1', 'Manche 2', 'Manche 3', 'Puddings'],
+    ['Manche 1', 'Manche 2', 'Manche 3', 'Puddings (6 ou −6)'],
   ],
-  [['Terraforming Mars'], ['Niveau de terraformation', 'Objectifs', 'Récompenses', 'Forêts', 'Villes', 'Cartes']],
+  [
+    ['Terraforming Mars'],
+    [
+      'Niveau de terraformation',
+      'Objectifs (5 chacun)',
+      'Récompenses (5 ou 2)',
+      'Forêts (1 chacune)',
+      'Villes (1 par forêt voisine)',
+      'Cartes',
+    ],
+  ],
   [
     ['Les Aventuriers du Rail', 'Ticket to Ride'],
-    ['Pendant la partie', 'Billets réussis', 'Billets ratés', 'Chemin le plus long'],
+    ['Pendant la partie', 'Billets réussis', 'Billets ratés (à soustraire)', 'Chemin le plus long (10)'],
   ],
   [
     ['Les Aventuriers du Rail Europe', 'Ticket to Ride: Europe'],
-    ['Pendant la partie', 'Billets réussis', 'Billets ratés', 'Gares restantes', 'Chemin le plus long'],
+    [
+      'Pendant la partie',
+      'Billets réussis',
+      'Billets ratés (à soustraire)',
+      'Gares restantes (4 chacune)',
+      'Chemin le plus long (10)',
+    ],
   ],
   [
     ['Wingspan', 'À tire-d’aile'],
-    ['Oiseaux', 'Cartes Bonus', 'Objectifs de manche', 'Œufs', 'Nourriture stockée', 'Cartes glissées'],
+    [
+      'Oiseaux',
+      'Cartes Bonus',
+      'Objectifs de manche',
+      'Œufs (1 chacun)',
+      'Nourriture stockée (1 chacune)',
+      'Cartes glissées (1 chacune)',
+    ],
   ],
   [
     ['Yahtzee', 'Yams', 'Yam’s'],
@@ -90,13 +145,13 @@ const SHEETS: [names: string[], lines: string[]][] = [
       'Quatre',
       'Cinq',
       'Six',
-      'Bonus (63 ou plus)',
+      'Bonus (35 à partir de 63)',
       'Brelan',
       'Carré',
-      'Full',
-      'Petite suite',
-      'Grande suite',
-      'Yahtzee',
+      'Full (25)',
+      'Petite suite (30)',
+      'Grande suite (40)',
+      'Yahtzee (50)',
       'Chance',
     ],
   ],

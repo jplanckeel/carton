@@ -1,11 +1,13 @@
-import { ArrowLeft, Check, Printer } from 'lucide-react'
+import { ArrowLeft, Check, PencilLine, Printer } from 'lucide-react'
 import { type ReactNode, useEffect, useState } from 'react'
 import { Navigate } from 'react-router'
 import { day } from '@/lib/dates'
 import { chunks } from '@/lib/text'
 import type { Evening, Game, Person } from '@/lib/types'
-import { Primary, RoundLink } from '@/ui/kit'
+import { Cover } from '@/ui/cover'
+import { Primary, RoundLink, Secondary } from '@/ui/kit'
 import { Pawn } from '@/ui/pawn'
+import { ScoreLinesSheet } from '@/ui/score-lines'
 import { Guests, gameOf, isComing, useCurrentEvening } from './evening'
 
 /** Au-delà, les colonnes sont trop étroites pour écrire : on ajoute une fiche. */
@@ -21,6 +23,7 @@ export function ScoresPage() {
   const [skipped, setSkipped] = useState<string[]>([])
   // On ne retient que les choix faits à la main : quelqu'un qui répond entre-temps s'ajoute tout seul.
   const [changed, setChanged] = useState<string[]>([])
+  const [writing, setWriting] = useState<Game | null>(null)
   const d = day(evening.startsAt, evening.tz)
   const title = `Fiches de score, ${d.weekday.toLowerCase()} ${d.date}`
 
@@ -40,6 +43,8 @@ export function ScoresPage() {
   const people = evening.participants.filter((p) => p.answer !== 'no')
   const players = people.filter((p) => isComing(p) !== changed.includes(p.id))
   const chosen = games.filter((g) => !skipped.includes(g.id))
+  // Seule la personne qui a le jeu dans sa collection peut écrire ses lignes.
+  const mine = (g: Game) => evening.me?.account && evening.owners[g.id]?.includes(evening.me.id)
   const ready = chosen.length > 0 && players.length > 0
 
   return (
@@ -85,11 +90,18 @@ export function ScoresPage() {
             </div>
             <section aria-label="Aperçu" className="flex flex-col gap-3 print:block">
               {ready ? (
-                chosen.flatMap((g) =>
-                  chunks(players, COLUMNS).map((group) => (
-                    <ScoreSheet key={`${g.id} ${group[0]?.id}`} game={g} players={group} evening={evening} />
-                  )),
-                )
+                chosen.map((g) => (
+                  <div key={g.id} className="flex flex-col gap-2.5 print:block">
+                    {chunks(players, COLUMNS).map((group) => (
+                      <ScoreSheet key={group[0]?.id} game={g} players={group} evening={evening} />
+                    ))}
+                    {mine(g) && (
+                      <Secondary className="mb-4 print:hidden" onClick={() => setWriting(g)}>
+                        <PencilLine size={20} /> {g.scoreLines ? 'Modifier les lignes' : 'Écrire les lignes de ce jeu'}
+                      </Secondary>
+                    )}
+                  </div>
+                ))
               ) : (
                 <p className="py-10 text-center text-lead text-sec">
                   {chosen.length === 0 ? 'Choisis au moins un jeu.' : 'Choisis au moins un joueur.'}
@@ -103,6 +115,7 @@ export function ScoresPage() {
             </div>
           </>
         )}
+        {writing && <ScoreLinesSheet game={writing} onClose={() => setWriting(null)} />}
       </main>
     </Guests>
   )
@@ -142,7 +155,8 @@ function Choice({
   )
 }
 
-const CELL = 'border-[0.1em] border-night/45'
+/** Un filet assez foncé pour se voir une fois imprimé. */
+const CELL = 'rounded-[0.5em] border-[0.13em] border-hero/40'
 
 /**
  * Une fiche. Ses mesures sont en em, et un em vaut un soixantième de sa largeur :
@@ -151,13 +165,21 @@ const CELL = 'border-[0.1em] border-night/45'
 function ScoreSheet({ game, players, evening }: { game: Game; players: Person[]; evening: Evening }) {
   const d = day(evening.startsAt, evening.tz)
   return (
-    <article className="@container break-inside-avoid overflow-hidden rounded-thumb bg-white text-night ring-1 ring-line print:rounded-none print:ring-0">
-      <div className="p-[3.4em] pb-[1.6em] text-[calc(100cqw/60)] leading-[1.2]">
-        <header className="mb-[1em] flex items-end justify-between gap-[2em]">
-          <h2 className="min-w-0 text-[2.3em] leading-none font-extrabold break-words">{game.name}</h2>
-          <p className="flex-none text-[1.2em]">
-            {d.weekday} {d.date}
-          </p>
+    <article className="paper @container break-inside-avoid overflow-hidden rounded-thumb bg-bg text-ink ring-1 ring-line print:rounded-none print:ring-0">
+      <div className="px-[3.2em] pt-[2.8em] pb-[0.6em] text-[calc(100cqw/60)] leading-[1.15]">
+        <header
+          className="mb-[0.8em] flex items-center gap-[1.2em] rounded-[1.5em] p-[0.7em] pr-[1.6em]"
+          style={{ background: game.bg, color: game.fg }}
+        >
+          <Cover game={game} eager className="w-[4.3em] flex-none" />
+          <div className="min-w-0">
+            <h2 className="text-[2.3em] leading-none font-extrabold tracking-[-0.02em] text-balance break-words">
+              {game.name}
+            </h2>
+            <p className="mt-[0.35em] text-[1.25em]">
+              {d.weekday} {d.date}
+            </p>
+          </div>
         </header>
         {game.kind === 'cooperatif' && !game.scoreLines ? (
           <Together players={players} />
@@ -169,44 +191,71 @@ function ScoreSheet({ game, players, evening }: { game: Game; players: Person[];
   )
 }
 
-function Grid({ lines, players }: { lines: string[] | undefined; players: Person[] }) {
-  const small = players.length > 6
+/** Le pion d'une personne qui dépasse de son sac, comme dans le logo. */
+function Player({ person, small = false }: { person: Person; small?: boolean }) {
   return (
-    <table className="w-full table-fixed border-collapse text-[1em]">
+    <span className="flex flex-col items-center">
+      <Pawn
+        color={person.color}
+        className="-mb-[0.7em] h-[2.6em] w-[2.4em] overflow-visible [&>path:first-child]:stroke-night/25"
+      />
+      <span
+        className="relative flex min-h-[2.1em] w-full items-center justify-center rounded-t-[0.35em] rounded-b-[0.9em] border-[0.08em] border-night/20 px-[0.15em] py-[0.3em] text-night"
+        style={{ background: person.color }}
+      >
+        <span
+          className={`min-w-0 text-center leading-[1.05] font-extrabold break-words hyphens-auto ${small ? 'text-[0.95em]' : 'text-[1.3em]'}`}
+        >
+          {person.name}
+        </span>
+      </span>
+    </span>
+  )
+}
+
+/** « Trésor (1 point pour 3 pièces) » : ce que ça vaut s'écrit en petit, dessous. */
+function Line({ text }: { text: string }) {
+  const [, name = text, worth] = /^(.+?)\s*\((.+)\)$/.exec(text) ?? []
+  return (
+    <>
+      <span className="block text-[1.15em] font-bold">{name}</span>
+      {worth && <span className="block text-[0.9em] font-normal text-sec">{worth}</span>}
+    </>
+  )
+}
+
+function Grid({ lines, players }: { lines: string[] | undefined; players: Person[] }) {
+  return (
+    <table className="w-full table-fixed border-separate border-spacing-[0.3em] text-[1em]">
       <thead>
         <tr>
-          <th scope="col" className={`w-[12.5em] px-[0.6em] text-left align-bottom font-semibold ${CELL}`}>
-            <span className="block pb-[0.5em] text-[1.1em]">{lines ? 'Points' : 'Manche'}</span>
+          <th scope="col" className="w-[13.5em] pb-[0.4em] pl-[0.8em] text-left align-bottom font-normal text-sec">
+            <span className="text-[1.1em]">{lines ? 'Points' : 'Manche'}</span>
           </th>
           {players.map((p) => (
-            <th key={p.id} scope="col" className={`px-[0.2em] py-[0.4em] align-bottom ${CELL}`}>
-              <Pawn color={p.color} className="mx-auto h-[1.9em] w-[1.8em]" />
-              <span
-                className={`mt-[0.2em] block leading-[1.1] font-bold break-words hyphens-auto ${small ? 'text-[1em]' : 'text-[1.3em]'}`}
-              >
-                {p.name}
-              </span>
+            <th key={p.id} scope="col" className="p-0 align-bottom">
+              <Player person={p} small={players.length > 6} />
             </th>
           ))}
         </tr>
       </thead>
       <tbody>
         {(lines ?? ROUNDS).map((line) => (
-          <tr key={line} className="h-[2.7em]">
-            <th scope="row" className={`px-[0.6em] text-left leading-[1.05] font-medium ${CELL}`}>
-              <span className="text-[1.1em]">{line}</span>
+          <tr key={line} className="h-[2.4em]">
+            <th scope="row" className="rounded-[0.5em] bg-soft px-[0.8em] py-0 text-left leading-[1.05]">
+              <Line text={line} />
             </th>
             {players.map((p) => (
               <td key={p.id} className={CELL} />
             ))}
           </tr>
         ))}
-        <tr className="h-[3em]">
-          <th scope="row" className={`border-t-[0.25em] px-[0.6em] text-left font-extrabold ${CELL}`}>
-            <span className="text-[1.3em]">Total</span>
+        <tr className="h-[3.1em]">
+          <th scope="row" className="rounded-[0.5em] bg-hero px-[0.8em] py-0 text-left text-white">
+            <span className="text-[1.4em] font-extrabold">Total</span>
           </th>
           {players.map((p) => (
-            <td key={p.id} className={`border-t-[0.25em] ${CELL}`} />
+            <td key={p.id} className="rounded-[0.5em] border-[0.22em] border-hero" />
           ))}
         </tr>
       </tbody>
@@ -218,35 +267,37 @@ function Grid({ lines, players }: { lines: string[] | undefined; players: Person
 function Together({ players }: { players: Person[] }) {
   return (
     <>
-      <ul className="mb-[1em] flex flex-wrap gap-x-[1.6em] gap-y-[0.5em]">
+      <ul className="mx-[0.3em] mb-[0.3em] flex flex-wrap gap-[0.3em]">
         {players.map((p) => (
-          <li key={p.id} className="flex items-center gap-[0.4em] font-bold">
-            <Pawn color={p.color} className="h-[1.9em] w-[1.8em]" />
-            <span className="text-[1.3em]">{p.name}</span>
+          <li key={p.id} className="min-w-[6.2em]">
+            <Player person={p} />
           </li>
         ))}
       </ul>
-      <table className="w-full table-fixed border-collapse">
+      <table className="w-full table-fixed border-separate border-spacing-[0.3em]">
         <thead>
-          <tr className="h-[2.35em]">
+          <tr className="text-sec">
             {['Partie', 'Gagnée', 'Perdue'].map((t) => (
-              <th key={t} scope="col" className={`w-[6em] text-[1.1em] font-semibold ${CELL}`}>
-                {t}
+              <th key={t} scope="col" className="w-[6em] font-normal">
+                <span className="text-[1.1em]">{t}</span>
               </th>
             ))}
-            <th scope="col" className={`px-[0.6em] text-left text-[1.1em] font-semibold ${CELL}`}>
-              À retenir
+            <th scope="col" className="pl-[0.8em] text-left font-normal">
+              <span className="text-[1.1em]">À retenir</span>
             </th>
           </tr>
         </thead>
         <tbody>
           {TRIES.map((n) => (
-            <tr key={n} className="h-[3.4em]">
-              <th scope="row" className={`text-[1.1em] font-medium ${CELL}`}>
-                {n}
+            <tr key={n} className="h-[3.2em]">
+              <th scope="row" className="rounded-[0.5em] bg-soft">
+                <span className="text-[1.3em] font-extrabold">{n}</span>
               </th>
-              <td className={CELL} />
-              <td className={CELL} />
+              {['gagnée', 'perdue'].map((t) => (
+                <td key={t}>
+                  <span className="mx-auto block size-[2em] rounded-full border-[0.16em] border-hero" />
+                </td>
+              ))}
               <td className={CELL} />
             </tr>
           ))}

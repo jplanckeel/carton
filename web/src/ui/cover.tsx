@@ -8,6 +8,8 @@ interface Props {
   game: CoverGame
   className?: string
   alt?: string
+  /** Charge l'image sans attendre qu'elle soit à l'écran, pour l'imprimer. */
+  eager?: boolean
 }
 
 // Largeur sur hauteur de chaque image, connue une fois chargée. Gardée d'un
@@ -29,7 +31,7 @@ export function useShape(imageUrl: string): { w: number; h: number } {
  * L'image de la boîte, entière et jamais recadrée, au milieu d'un carré. Une
  * couverture dessinée quand le jeu n'en a pas.
  */
-export function Cover({ game, className = '', alt = '' }: Props) {
+export function Cover({ game, className = '', alt = '', eager = false }: Props) {
   const [broken, setBroken] = useState('')
   const { w, h } = useShape(game.imageUrl)
   if (game.imageUrl && broken !== game.imageUrl) {
@@ -39,7 +41,7 @@ export function Cover({ game, className = '', alt = '' }: Props) {
           src={game.imageUrl}
           alt={alt}
           draggable={false}
-          loading="lazy"
+          loading={eager ? 'eager' : 'lazy'}
           onLoad={({ currentTarget: img }) => {
             ratios.set(game.imageUrl, img.naturalWidth / img.naturalHeight || 1)
             for (const fn of watchers) fn()
@@ -71,7 +73,7 @@ function lines(name: string): string[] {
   return out.length > 4 ? [...out.slice(0, 3), out.slice(3).join(' ')] : out
 }
 
-function DrawnCover({ game, className, alt }: Required<Props>) {
+function DrawnCover({ game, className, alt }: Required<Omit<Props, 'eager'>>) {
   const h = hash(game.name)
   const title = lines(game.name || 'Ton jeu')
   const longest = Math.max(...title.map((l) => l.length))

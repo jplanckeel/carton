@@ -51,7 +51,7 @@ export interface Game {
   tags: Tag[]
   /** La note donnée par la communauté de BoardGameGeek. */
   rating?: { average: number; voters: number }
-  /** Les lignes de sa fiche de score, si on connaît ce jeu. */
+  /** Les lignes de sa fiche de score, écrites par son propriétaire ou connues d'avance. */
   scoreLines?: string[]
   imageUrl: string
   bg: string

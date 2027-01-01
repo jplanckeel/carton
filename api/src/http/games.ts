@@ -27,6 +27,16 @@ export const importBody = z.strictObject({ bggId: z.int32().positive() })
 
 const textBody = z.strictObject({ pitch: z.string().default(''), steps: z.array(z.string()).default([]) })
 
+const scoreBody = z.strictObject({ lines: z.array(z.string()) })
+
+function checkScore(input: z.output<typeof scoreBody>): string[] {
+  const lines = input.lines.map(tidy).filter(Boolean)
+  if (lines.length > 15) throw bad('Quinze lignes au plus, pour tenir sur une page.')
+  if (new Set(lines).size < lines.length) throw bad('Deux lignes ont le même nom.')
+  for (const line of lines) checkLength(line, 60, 'Une ligne')
+  return lines
+}
+
 function checkText({ pitch, steps }: z.output<typeof textBody>) {
   const text = { pitch: pitch.trim(), steps: steps.map((s) => s.trim()).filter(Boolean) }
   if (text.steps.length > 6) throw bad('Six étapes au plus.')
@@ -113,6 +123,12 @@ export function gameRoutes(s: Services) {
     const user = await getUser(c, s)
     const { pitch, steps } = checkText(await readBody(c, textBody))
     await games.describeGame(db, user.id, c.req.param('id'), pitch, steps)
+    return c.body(null, 204)
+  })
+
+  app.put('/collection/:id/score', async (c) => {
+    const user = await getUser(c, s)
+    await games.describeScore(db, user.id, c.req.param('id'), checkScore(await readBody(c, scoreBody)))
     return c.body(null, 204)
   })
 
