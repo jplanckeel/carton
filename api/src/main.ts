@@ -2,6 +2,7 @@
 import { serve } from '@hono/node-server'
 import { Bgg } from './bgg.ts'
 import { loadConfig } from './config.ts'
+import { addCovers } from './covers.ts'
 import { DEMO_EMAIL, DEMO_SLUG, seedDemo } from './demo/seed.ts'
 import { createApp } from './http/app.ts'
 import { HOUR, Limiter } from './http/limit.ts'
@@ -9,7 +10,7 @@ import { log } from './log.ts'
 import { logMail, smtpMail } from './mail.ts'
 import { cleanup } from './store/accounts.ts'
 import { openDb } from './store/db.ts'
-import { completeImports } from './store/games.ts'
+import { completeImports, gamesWithoutCover, saveCover } from './store/games.ts'
 
 /** La sonde Docker : le serveur répond-il ? */
 async function health() {
@@ -29,6 +30,21 @@ async function demo() {
   console.log(
     `\nDonnées de démo prêtes.\n  Hôte    : connecte-toi avec ${DEMO_EMAIL}\n  Invités : ${config.baseUrl}/s/${DEMO_SLUG}\n`,
   )
+}
+
+/** Ajoute leur couverture aux fiches liées à BoardGameGeek. */
+async function covers() {
+  const config = loadConfig()
+  if (!config.bggToken) throw new Error('BGG_TOKEN manque : ajoute-le dans .env.local')
+  const db = await openDb(config.databaseUrl)
+  try {
+    const todo = await gamesWithoutCover(db)
+    const { done, missing } = await addCovers(todo, new Bgg(config.bggToken), (g) => saveCover(db, g))
+    console.log(`\nCouvertures ajoutées : ${done} sur ${todo.length}.`)
+    if (missing.length) console.log(`Sans couverture dans BoardGameGeek : ${missing.join(', ')}.`)
+  } finally {
+    await db.end()
+  }
 }
 
 async function start() {
@@ -75,5 +91,5 @@ function fail(err: unknown) {
   process.exit(1)
 }
 
-const commands: Record<string, () => Promise<void>> = { health, demo }
+const commands: Record<string, () => Promise<void>> = { health, demo, bgg: covers }
 await (commands[process.argv[2] ?? ''] ?? start)().catch(fail)

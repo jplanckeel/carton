@@ -33,6 +33,8 @@ task dev      # http://localhost:5173
 
 Connecte-toi avec `demo@carton.local` : en développement, le code s'affiche à l'écran. L'invitation de démo est sur http://localhost:5173/s/demo-soiree-jeux, à ouvrir dans une fenêtre privée pour jouer un invité.
 
+Pour ne plus avoir à te connecter, écris `DEV_USER=demo@carton.local` (ou ton email) dans un fichier `.env.local` à la racine, puis relance `task dev`. Tous les navigateurs ouvrent alors ce compte : enlève la ligne pour jouer un invité. Hors développement, l'API refuse de démarrer avec cette variable.
+
 | Commande | Effet |
 | --- | --- |
 | `task check` | format, types et règles de code |

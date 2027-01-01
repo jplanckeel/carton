@@ -9,6 +9,8 @@ export interface Config {
   webDir: string
   /** Affiche le code de connexion, cookies sans Secure. */
   dev: boolean
+  /** En développement, email du compte ouvert d'office, sans code de connexion. */
+  devUser: string
   /** Lit X-Forwarded-For (derrière Traefik). */
   trustProxy: boolean
   smtp: { host: string; port: number; user: string; pass: string }
@@ -29,6 +31,7 @@ export function loadConfig(vars: NodeJS.ProcessEnv = process.env): Config {
     baseUrl: env('BASE_URL', 'http://localhost:5173').replace(/\/+$/, ''),
     webDir: env('WEB_DIR'),
     dev: env('APP_ENV', 'production') === 'dev',
+    devUser: env('DEV_USER').toLowerCase(),
     trustProxy: env('TRUST_PROXY') === 'true',
     smtp: { host: env('SMTP_HOST'), port: port('SMTP_PORT', '587'), user: env('SMTP_USER'), pass: env('SMTP_PASS') },
     mailFrom: env('MAIL_FROM'),
@@ -37,6 +40,8 @@ export function loadConfig(vars: NodeJS.ProcessEnv = process.env): Config {
   if (!config.databaseUrl) throw new Error('DATABASE_URL est obligatoire')
   if (!/^https?:\/\//.test(config.baseUrl) || !URL.canParse(config.baseUrl))
     throw new Error('BASE_URL doit être une adresse complète, par exemple https://carton.example.fr')
+  if (!config.dev && config.devUser)
+    throw new Error('DEV_USER ouvre un compte sans code : retire-le, il est réservé à APP_ENV=dev')
   if (!config.dev && (!config.smtp.host || !config.mailFrom))
     throw new Error(
       'SMTP_HOST et MAIL_FROM sont obligatoires en production : sans email, personne ne peut se connecter',
