@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { day, hour, moment, nextFriday, span } from './dates'
 import { deviceOf } from './install'
-import { search, understand } from './search'
+import { filterLabel, leavesGames, readFilters, search, toggleFilter, understand, writeQuery } from './search'
 import { bagText, googleCalendar, invitationText, listText, outlookCalendar, pickedText, whatsapp } from './share'
 import { flavors, list, minutes, of, rulesVideo } from './text'
 import type { Evening, Game, OwnedGame } from './types'
@@ -126,12 +126,13 @@ describe('dates', () => {
 })
 
 describe('recherche', () => {
+  const lea = { userId: 'l', name: 'Léa', color: '' }
   const games = [
     game('Pêle-Mêle', { duration: 20, maxPlayers: 8 }),
-    game('Grand Virage', { kind: 'strategie', duration: 60, mine: true }),
-    game('Le Phare', { kind: 'cooperatif', duration: 45, maxPlayers: 4 }),
+    game('Grand Virage', { kind: 'strategie', duration: 60, mine: true, tags: ['bluff', 'des'], owners: [lea] }),
+    game('Le Phare', { kind: 'cooperatif', duration: 45, maxPlayers: 4, minAge: 0, tags: ['mots'] }),
   ]
-  const names = (q: string) => search(games, q).map((g) => g.name)
+  const names = (q: string) => search(games, understand(q)).map((g) => g.name)
 
   it.each([
     ['rigolo à 6 en 30 min', ['Pêle-Mêle']],
@@ -142,12 +143,48 @@ describe('recherche', () => {
     ['pele', ['Pêle-Mêle']],
     ['le phare', ['Le Phare']],
     ['jeu pour 7 joueurs', ['Pêle-Mêle']],
+    ['dès 8 ans', ['Pêle-Mêle', 'Grand Virage']],
+    ['bluff', ['Grand Virage']],
     ['', ['Pêle-Mêle', 'Grand Virage', 'Le Phare']],
   ])('comprend « %s »', (q, want) => {
     expect(names(q)).toEqual(want)
   })
   it('montre les critères compris', () => {
-    expect(understand('Rigolo, à 6, en 1h30').rules.map((r) => r.label)).toEqual(['1 h 30 max', 'À 6', 'Ambiance'])
+    const { filters } = understand('Rigolo, à 6, en 1h30')
+    expect(filters.map((f) => filterLabel(f, games))).toEqual(['1 h 30 max', 'À 6', 'Ambiance'])
+  })
+
+  const filtered = (url: string) => search(games, readFilters(new URLSearchParams(url))).map((g) => g.name)
+  it.each([
+    ['genre=ambiance&genre=cooperatif', ['Pêle-Mêle', 'Le Phare']],
+    ['genre=ambiance&genre=cooperatif&duree=30', ['Pêle-Mêle']],
+    ['motcle=bluff&motcle=mots', ['Grand Virage', 'Le Phare']],
+    ['chez=l', ['Grand Virage']],
+    ['age=8', ['Pêle-Mêle', 'Grand Virage']],
+    ['q=phare&joueurs=4', ['Le Phare']],
+    ['genre=inconnu&joueurs=abc', ['Pêle-Mêle', 'Grand Virage', 'Le Phare']],
+  ])('filtre avec « %s »', (url, want) => {
+    expect(filtered(url)).toEqual(want)
+  })
+
+  const toggle = (url: string, key: 'joueurs' | 'genre', value: string) =>
+    decodeURIComponent(toggleFilter(new URLSearchParams(url), { key, value }).toString()).replaceAll('+', ' ')
+  it('coche et décoche, même un critère écrit dans la phrase', () => {
+    expect(toggle('', 'joueurs', '6')).toBe('joueurs=6')
+    expect(toggle('joueurs=6', 'joueurs', '4')).toBe('joueurs=4')
+    expect(toggle('joueurs=6', 'joueurs', '6')).toBe('')
+    expect(toggle('genre=ambiance', 'genre', 'strategie')).toBe('genre=ambiance&genre=strategie')
+    expect(toggle('q=phare rigolo à 6', 'joueurs', '4')).toBe('q=phare, rigolo&joueurs=4')
+    expect(toggle('q=rigolo à 6', 'genre', 'ambiance')).toBe('q=à 6')
+  })
+  it('laisse la phrase remplacer le panneau', () => {
+    expect(writeQuery(new URLSearchParams('joueurs=4&genre=ambiance'), 'à 6').get('joueurs')).toBeNull()
+    expect(writeQuery(new URLSearchParams('genre=ambiance'), 'à 6').get('genre')).toBe('ambiance')
+  })
+  it('repère les choix qui ne laissent aucun jeu', () => {
+    const now = readFilters(new URLSearchParams('joueurs=8&genre=ambiance'))
+    expect(leavesGames(games, now, { key: 'genre', value: 'strategie' })).toBe(false)
+    expect(leavesGames(games, now, { key: 'joueurs', value: '2' })).toBe(true)
   })
 })
 

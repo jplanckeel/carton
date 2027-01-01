@@ -1,11 +1,13 @@
-import { Dices, Plus, Search, Timer, Users, X } from 'lucide-react'
+import { Dices, Plus, Search, SlidersHorizontal, Timer, Users, X } from 'lucide-react'
+import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { useLibrary } from '@/lib/api'
-import { search, understand } from '@/lib/search'
+import { filterLabel, readFilters, search, toggleFilter, writeQuery } from '@/lib/search'
 import { list, minutes, plural } from '@/lib/text'
 import type { OwnedGame, User } from '@/lib/types'
 import { Box } from '@/ui/box'
 import { Cover } from '@/ui/cover'
+import { FilterSheet } from '@/ui/filters'
 import { Account } from '@/ui/gate'
 import { Loading, PrimaryLink, Problem, SecondaryLink } from '@/ui/kit'
 import { Nav } from '@/ui/nav'
@@ -19,17 +21,20 @@ export function LibraryPage() {
 function Library({ user }: { user: User }) {
   const library = useLibrary()
   const navigate = useNavigate()
-  // La recherche vit dans l'adresse : on la retrouve en revenant d'une fiche.
+  // La recherche et les filtres vivent dans l'adresse : on les retrouve en revenant d'une fiche.
   const [params, setParams] = useSearchParams()
   const q = params.get('q') ?? ''
-  const set = (value: string) => setParams(value ? { q: value } : {}, { replace: true })
+  const show = (next: URLSearchParams) => setParams(next, { replace: true })
+  const set = (value: string) => show(writeQuery(params, value))
+  const [filtering, setFiltering] = useState(false)
 
   if (library.isPending) return <Loading />
   if (library.isError) return <Problem message={library.error.message} />
   const all = library.data
-  const { rules } = understand(q)
-  const found = search(all, q)
-  const plain = !q.trim()
+  const criteria = readFilters(params)
+  const { filters } = criteria
+  const found = search(all, criteria)
+  const plain = !q.trim() && filters.length === 0
   const latest = plain ? all[0] : undefined
   const from = latest?.owners[0]
 
@@ -71,36 +76,42 @@ function Library({ user }: { user: User }) {
                 </button>
               )}
             </label>
-            <div className="no-scrollbar mt-2.5 flex gap-2 overflow-x-auto px-5 py-1">
-              {rules.length > 0
-                ? rules.map((r) => (
-                    <button
-                      key={r.label}
-                      type="button"
-                      aria-label={`Retirer le critère ${r.label}`}
-                      onClick={() =>
-                        set(
-                          rules
-                            .filter((x) => x !== r)
-                            .map((x) => x.words)
-                            .join(', '),
-                        )
-                      }
-                      className="flex h-11 flex-none items-center gap-1.5 rounded-thumb bg-primary px-4 font-semibold text-primary-ink"
-                    >
-                      {r.label} <X size={16} strokeWidth={2.6} />
-                    </button>
-                  ))
-                : IDEAS.map((s) => (
-                    <button
-                      key={s}
-                      type="button"
-                      onClick={() => set(s)}
-                      className="h-11 flex-none rounded-full bg-soft px-4 font-semibold text-ink first-letter:uppercase"
-                    >
-                      {s.charAt(0).toUpperCase() + s.slice(1)}
-                    </button>
-                  ))}
+            <div className="mt-2.5 flex items-center gap-2 pl-5">
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                onClick={() => setFiltering(true)}
+                className="flex h-11 flex-none items-center gap-2 rounded-full bg-soft px-4 font-bold text-ink"
+              >
+                <SlidersHorizontal size={18} strokeWidth={2.4} /> Filtrer
+              </button>
+              <div className="no-scrollbar flex min-w-0 gap-2 overflow-x-auto py-1 pr-5 pl-1">
+                {filters.length > 0
+                  ? filters.map((f) => {
+                      const label = filterLabel(f, all)
+                      return (
+                        <button
+                          key={`${f.key}-${f.value}`}
+                          type="button"
+                          aria-label={`Retirer le critère ${label}`}
+                          onClick={() => show(toggleFilter(params, f))}
+                          className="flex h-11 flex-none items-center gap-1.5 rounded-thumb bg-primary px-4 font-semibold text-primary-ink"
+                        >
+                          {label} <X size={16} strokeWidth={2.6} />
+                        </button>
+                      )
+                    })
+                  : IDEAS.map((s) => (
+                      <button
+                        key={s}
+                        type="button"
+                        onClick={() => set(s)}
+                        className="h-11 flex-none rounded-full bg-soft px-4 font-semibold text-ink first-letter:uppercase"
+                      >
+                        {s.charAt(0).toUpperCase() + s.slice(1)}
+                      </button>
+                    ))}
+              </div>
             </div>
             {latest && all.length > 3 && (
               <Link
@@ -149,6 +160,17 @@ function Library({ user }: { user: User }) {
         )}
       </main>
       <Nav />
+      {filtering && (
+        <FilterSheet
+          games={all}
+          me={user.id}
+          criteria={criteria}
+          found={found.length}
+          onToggle={(f) => show(toggleFilter(params, f))}
+          onClear={() => show(new URLSearchParams())}
+          onClose={() => setFiltering(false)}
+        />
+      )}
     </>
   )
 }

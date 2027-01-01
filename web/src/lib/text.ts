@@ -48,17 +48,15 @@ export const TAGS: { id: Tag; label: string }[] = [
 ]
 
 /** Le genre puis les mots-clés : « Ambiance », « Bluff ». */
-export const flavors = (g: Pick<Game, 'kind' | 'tags'>): string[] => [
-  kindLabel(g.kind),
-  ...g.tags.map((t) => TAGS.find((x) => x.id === t)?.label ?? t),
-]
+export const flavors = (g: Pick<Game, 'kind' | 'tags'>): string[] => [kindLabel(g.kind), ...g.tags.map(tagLabel)]
 
 /** Une recherche plutôt qu'une vidéo précise : elle marche pour tous les jeux. */
 export const rulesVideo = (name: string) =>
   `https://www.youtube.com/results?${new URLSearchParams({ search_query: `${name} règle du jeu` })}`
 
-export const kindLabel = (k: Kind) => KINDS.find((x) => x.id === k)?.label ?? k
-export const weightLabel = (w: Weight) => WEIGHTS.find((x) => x.id === w)?.label ?? w
+export const kindLabel = (k: string) => KINDS.find((x) => x.id === k)?.label ?? k
+export const weightLabel = (w: string) => WEIGHTS.find((x) => x.id === w)?.label ?? w
+export const tagLabel = (t: string) => TAGS.find((x) => x.id === t)?.label ?? t
 
 /** « 3 à 7 joueurs », « 2 joueurs ». */
 export function range(min: number, max: number): string {
