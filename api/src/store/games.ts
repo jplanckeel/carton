@@ -83,6 +83,24 @@ export async function gameByBgg(db: Queryable, bggId: number): Promise<Game | un
   return row && toGame(row)
 }
 
+export interface CoverlessGame {
+  bggId: number
+  name: string
+}
+
+/** Les fiches liées à BoardGameGeek qui n'ont pas leur couverture. */
+export const gamesWithoutCover = (db: Queryable) =>
+  many<CoverlessGame>(
+    db,
+    `SELECT bgg_id AS "bggId", name FROM games
+     WHERE bgg_id IS NOT NULL AND image_url NOT LIKE 'https://cf.geekdo-images.com/%' ORDER BY name`,
+  )
+
+/** Pose la couverture de BoardGameGeek. Le reste de la fiche ne change pas. */
+export async function saveCover(db: Queryable, g: Pick<Game, 'bggId' | 'imageUrl'>) {
+  await db.query('UPDATE games SET image_url = $2 WHERE bgg_id = $1', [g.bggId, g.imageUrl])
+}
+
 /** D'où vient une fiche (rien : catalogue commun), et qui possède le jeu. */
 export interface GameOwnership {
   /** Le compte qui l'a écrite. */

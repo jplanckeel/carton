@@ -60,6 +60,16 @@ tasks:
     cmds:
       - npm run demo
 
+  bgg:
+    desc: Ajoute les couvertures BoardGameGeek qui manquent
+    deps: [db]
+    dir: api
+    env:
+      APP_ENV: dev
+      BASE_URL: http://localhost:5173
+    cmds:
+      - npm run bgg
+
   check:
     desc: Vérifie le format, les types et les règles
     cmds:
