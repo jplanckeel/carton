@@ -21,7 +21,7 @@ import { Problem, SecondaryLink } from './ui/kit'
 
 function Root() {
   const { pathname } = useLocation()
-  // Avant les effets des écrans : les fiches de score donnent ensuite leur propre titre, le nom du PDF.
+  // Avant les écrans, pour qu'ils puissent poser leur propre titre (les fiches de score, par exemple).
   useLayoutEffect(() => {
     document.title = publicPage(pathname)?.title ?? `${NAME}, vos soirées jeux`
   }, [pathname])
