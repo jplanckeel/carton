@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import { flat } from '@/lib/text'
 import type { Game } from '@/lib/types'
 
@@ -10,20 +10,45 @@ interface Props {
   alt?: string
 }
 
-/** L'image de la boîte, ou une couverture dessinée quand le jeu n'en a pas. */
+// Largeur sur hauteur de chaque image, connue une fois chargée. Gardée d'un
+// écran à l'autre pour que les boîtes ne changent pas de forme sous les yeux.
+const ratios = new Map<string, number>()
+const watchers = new Set<() => void>()
+const watch = (fn: () => void) => {
+  watchers.add(fn)
+  return () => watchers.delete(fn)
+}
+
+/** La place que prend une image entière dans un carré de côté 1. */
+export function useShape(imageUrl: string): { w: number; h: number } {
+  const ratio = useSyncExternalStore(watch, () => ratios.get(imageUrl) ?? 1)
+  return { w: Math.min(1, ratio), h: Math.min(1, 1 / ratio) }
+}
+
+/**
+ * L'image de la boîte, entière et jamais recadrée, au milieu d'un carré. Une
+ * couverture dessinée quand le jeu n'en a pas.
+ */
 export function Cover({ game, className = '', alt = '' }: Props) {
   const [broken, setBroken] = useState('')
+  const { w, h } = useShape(game.imageUrl)
   if (game.imageUrl && broken !== game.imageUrl) {
     return (
-      <img
-        src={game.imageUrl}
-        alt={alt}
-        draggable={false}
-        loading="lazy"
-        onError={() => setBroken(game.imageUrl)}
-        className={`block aspect-square object-cover ${className}`}
-        style={{ background: game.bg }}
-      />
+      <span className={`relative block aspect-square ${className}`}>
+        <img
+          src={game.imageUrl}
+          alt={alt}
+          draggable={false}
+          loading="lazy"
+          onLoad={({ currentTarget: img }) => {
+            ratios.set(game.imageUrl, img.naturalWidth / img.naturalHeight || 1)
+            for (const fn of watchers) fn()
+          }}
+          onError={() => setBroken(game.imageUrl)}
+          className="absolute inset-0 m-auto block rounded-[4px] object-contain"
+          style={{ width: `${w * 100}%`, height: `${h * 100}%` }}
+        />
+      </span>
     )
   }
   return <DrawnCover game={game} className={className} alt={alt} />

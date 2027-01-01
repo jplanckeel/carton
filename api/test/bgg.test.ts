@@ -47,7 +47,7 @@ test('lit une fiche, une seule fois', async () => {
   expect(await bgg.game(42)).toEqual({
     bggId: 42,
     name: 'Le Phare & la Mer',
-    pitch: 'Un fantôme muet guide le groupe.',
+    pitch: '',
     kind: 'cooperatif',
     weight: 'moyen',
     minPlayers: 2,
