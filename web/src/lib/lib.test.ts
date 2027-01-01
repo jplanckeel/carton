@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { day, hour, moment, nextFriday, span } from './dates'
+import { deviceOf } from './install'
 import { search, understand } from './search'
 import { bagText, googleCalendar, invitationText, listText, outlookCalendar, pickedText, whatsapp } from './share'
 import { flavors, list, minutes, of, rulesVideo } from './text'
@@ -189,4 +190,14 @@ describe('partage', () => {
 it('décrit un jeu en quelques mots', () => {
   expect(flavors(game('Renard', { tags: ['roles', 'bluff'] }))).toEqual(['Ambiance', 'Rôles secrets', 'Bluff'])
   expect(new URL(rulesVideo('Chat & Cie')).searchParams.get('search_query')).toBe('Chat & Cie règle du jeu')
+})
+
+describe('installation', () => {
+  it('reconnaît un iPad, qui se présente comme un Mac', () => {
+    const mac = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/26.0 Safari/605.1.15'
+    expect(deviceOf(mac, 5)).toBe('apple')
+    expect(deviceOf(mac, 0)).toBe('computer')
+    expect(deviceOf('Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X)', 5)).toBe('apple')
+    expect(deviceOf('Mozilla/5.0 (Linux; Android 10; K) Chrome/140.0.0.0', 5)).toBe('android')
+  })
 })

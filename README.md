@@ -41,7 +41,18 @@ Pour ne plus avoir à te connecter, écris `DEV_USER=demo@carton.local` (ou ton 
 | `task check` | format, types et règles de code |
 | `task test` | tests de l'API (sur une vraie base) et de l'app |
 | `task e2e` | une soirée entière dans un navigateur |
+| `task essai` | l'app compilée et installable, sur http://localhost:8080 |
 | `task build` | l'image Docker |
+
+## Essayer l'installation
+
+Une app web ne s'installe qu'en HTTPS ou sur `localhost`, et pas avec `task dev`, qui ne la compile pas. Lance `task essai`, puis :
+
+- **Sur ton ordinateur** : ouvre http://localhost:8080 dans Chrome ou Edge et installe.
+- **Sur un téléphone ou une tablette Android** : active le débogage USB, branche l'appareil, ouvre `chrome://inspect/#devices` dans Chrome sur l'ordinateur, puis **Port forwarding** : port `8080` vers `localhost:8080`. Ouvre ensuite http://localhost:8080 sur l'appareil.
+- **Sur iPhone et iPad** : attends que le site soit en ligne, en HTTPS.
+
+Une fois en ligne, l'écran `/installer` donne la marche à suivre selon l'appareil.
 
 ## Mettre en ligne
 

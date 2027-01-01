@@ -6,6 +6,7 @@ import { EditEveningPage, NewEveningPage } from './pages/evening-form'
 import { GamePage } from './pages/game'
 import { GroupPage } from './pages/group'
 import { HomePage } from './pages/home'
+import { InstallPage } from './pages/install'
 import { ReplyPage } from './pages/invitation'
 import { LibraryPage } from './pages/library'
 import { LoginPage } from './pages/login'
@@ -41,6 +42,7 @@ export const router = createBrowserRouter([
       { path: '/bienvenue', element: <WelcomePage /> },
       { path: '/profil', element: <ProfilePage /> },
       { path: '/confidentialite', element: <PrivacyPage /> },
+      { path: '/installer', element: <InstallPage /> },
       { path: '/jeux', element: <LibraryPage /> },
       { path: '/jeux/ajouter', element: <AddGamePage /> },
       { path: '/jeux/:id', element: <GamePage /> },
