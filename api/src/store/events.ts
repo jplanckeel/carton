@@ -1,6 +1,6 @@
 import type { Answer, Game, Kind, Play, User, Vote } from '../types.ts'
 import { change, type Db, first, many, one, type Queryable, transaction } from './db.ts'
-import { GAME, type GameRow, toGame } from './games.ts'
+import { GAME, type GameRow, OWNER_TEXT, type OwnerText, toGame } from './games.ts'
 
 /** Ce que l'hôte règle pour sa soirée. */
 export interface EventSettings {
@@ -309,24 +309,27 @@ export async function eventGames(
   db: Queryable,
   eventId: string,
 ): Promise<{ games: Game[]; owners: Map<string, string[]> }> {
-  const rows = await many<GameRow & { who: string }>(
+  const rows = await many<GameRow & OwnerText & { who: string }>(
     db,
-    `SELECT p.id AS who, ${GAME} FROM participants p
+    `SELECT p.id AS who, ${OWNER_TEXT}, ${GAME} FROM participants p
      JOIN collection c ON c.user_id = p.user_id JOIN games g ON g.id = c.game_id
      WHERE p.event_id = $1 AND p.answer <> 'no' ORDER BY g.name, p.created_at`,
     [eventId],
   )
-  const games: Game[] = []
+  const games = new Map<string, Game>()
   const owners = new Map<string, string[]>()
-  for (const { who, ...row } of rows) {
-    const known = owners.get(row.id)
-    if (known) known.push(who)
-    else {
-      games.push(toGame(row))
-      owners.set(row.id, [who])
+  const told = new Set<string>()
+  for (const { who, ownPitch, ownSteps, ...row } of rows) {
+    const game = games.get(row.id) ?? toGame(row)
+    games.set(row.id, game)
+    owners.set(row.id, [...(owners.get(row.id) ?? []), who])
+    // Le premier propriétaire qui a raconté le jeu parle pour tous.
+    if (ownPitch !== null && !told.has(row.id)) {
+      Object.assign(game, { pitch: ownPitch, steps: ownSteps ?? [] })
+      told.add(row.id)
     }
   }
-  return { games, owners }
+  return { games: [...games.values()], owners }
 }
 
 /** Note une partie terminée. */

@@ -29,7 +29,6 @@ interface Thing {
   id: string
   image?: string
   name?: (Value & { type?: string })[]
-  description?: string
   minplayers?: Value
   maxplayers?: Value
   playingtime?: Value
@@ -95,7 +94,7 @@ export class Bgg {
       .slice(0, 20)
   }
 
-  /** Récupère la fiche d'un jeu. */
+  /** Récupère la fiche d'un jeu, sans leur description : elle ne peut être ni coupée ni traduite. */
   async game(id: number): Promise<ImportedGame> {
     const [thing] = await this.#items<Thing>(`/xmlapi2/thing?id=${id}&stats=1`)
     if (!thing) throw new NotFoundError()
@@ -141,7 +140,7 @@ function toGame(t: Thing): ImportedGame {
   return {
     bggId: Number(t.id),
     name: text(name?.value),
-    pitch: firstSentence(t.description ?? ''),
+    pitch: '',
     kind: kindOf(t),
     weight,
     minPlayers,
@@ -217,13 +216,4 @@ function bestPlayers(t: Thing): number[] {
       return best > 0 && best >= votes('Recommended') && best > votes('Not Recommended')
     })
     .map((r) => Number(r.numplayers))
-}
-
-function firstSentence(raw: string): string {
-  const all = decodeHTML(decodeHTML(decodeHTML(raw)))
-    .replace(/\s+/g, ' ')
-    .trim()
-  const end = all.indexOf('. ')
-  const sentence = [...(end > 0 ? all.slice(0, end + 1) : all)]
-  return sentence.length > 180 ? `${sentence.slice(0, 177).join('').trim()}…` : sentence.join('')
 }

@@ -1,7 +1,7 @@
 import { type CSSProperties, type PointerEvent, type ReactNode, useRef, useState } from 'react'
 import { minutes } from '@/lib/text'
 import type { Game } from '@/lib/types'
-import { Cover } from './cover'
+import { Cover, useShape } from './cover'
 
 /** L'épaisseur d'une boîte dit la durée du jeu. */
 export const depth = (g: Pick<Game, 'duration'>) => Math.round(26 + Math.min(g.duration, 120) * 0.55)
@@ -51,16 +51,18 @@ interface BoxProps {
   alt?: string
 }
 
-/** Une boîte de jeu debout, en volume. À poser dans un parent avec `perspective`. */
+/** Une boîte de jeu debout, en volume, aux proportions de son image. À poser dans un parent avec `perspective`. */
 export function Box({ game, size, transform, transition, back, alt = '' }: BoxProps) {
   const d = Math.round((depth(game) * size) / 250)
-  const inset = (size - d) / 2
+  const shape = useShape(game.imageUrl)
+  const w = Math.round(size * shape.w)
+  const h = Math.round(size * shape.h)
   const side: CSSProperties = {
     ...hidden,
-    top: 0,
-    left: inset,
+    top: (size - h) / 2,
+    left: (size - d) / 2,
     width: d,
-    height: size,
+    height: h,
     background: game.spine,
     color: game.spineFg,
   }
@@ -70,7 +72,7 @@ export function Box({ game, size, transform, transition, back, alt = '' }: BoxPr
       style={{
         writingMode: 'vertical-rl',
         textOrientation: 'sideways',
-        fontSize: Math.min(d * 0.42, (size * 1.45) / game.name.length),
+        fontSize: Math.min(d * 0.42, (h * 1.45) / game.name.length),
       }}
     >
       {game.name}
@@ -79,21 +81,28 @@ export function Box({ game, size, transform, transition, back, alt = '' }: BoxPr
   return (
     <div
       className="relative"
-      style={{ width: size, height: size, transformStyle: 'preserve-3d', transform, transition }}
+      style={{
+        width: size,
+        height: size,
+        transformStyle: 'preserve-3d',
+        // Une boîte plus large que haute reste posée au sol.
+        transform: `${transform} translateY(${(size - h) / 2}px)`,
+        transition,
+      }}
     >
       <div style={{ ...hidden, inset: 0, transform: `translateZ(${d / 2}px)` }}>
         <Cover game={game} alt={alt} className="size-full rounded-[3px]" />
       </div>
       <div
         className="flex items-center justify-center overflow-hidden"
-        style={{ ...side, transform: `rotateY(90deg) translateZ(${size / 2}px)` }}
+        style={{ ...side, transform: `rotateY(90deg) translateZ(${w / 2}px)` }}
       >
         {label}
         {shade(0.24)}
       </div>
       <div
         className="flex items-center justify-center overflow-hidden"
-        style={{ ...side, transform: `rotateY(-90deg) translateZ(${size / 2}px)` }}
+        style={{ ...side, transform: `rotateY(-90deg) translateZ(${w / 2}px)` }}
       >
         {label}
         {shade(0.1)}
@@ -101,20 +110,23 @@ export function Box({ game, size, transform, transition, back, alt = '' }: BoxPr
       <div
         style={{
           ...hidden,
-          left: 0,
-          top: inset,
-          width: size,
+          left: (size - w) / 2,
+          top: (size - d) / 2,
+          width: w,
           height: d,
           background: game.spine,
-          transform: `rotateX(90deg) translateZ(${size / 2}px)`,
+          transform: `rotateX(90deg) translateZ(${h / 2}px)`,
         }}
       />
       {back && (
         <div
-          className="flex flex-col rounded-[3px]"
+          className="@container-size flex flex-col rounded-[3px]"
           style={{
             ...hidden,
-            inset: 0,
+            left: (size - w) / 2,
+            top: (size - h) / 2,
+            width: w,
+            height: h,
             background: game.spine,
             color: game.spineFg,
             transform: `rotateY(180deg) translateZ(${d / 2}px)`,
@@ -188,46 +200,61 @@ export function Pile({ games, label, size = 204, height = 306 }: PileProps) {
               transition: EASE,
             }}
           >
-            {[0, 90, 180, 270].map((a) => (
-              <div
-                key={a}
-                className="flex items-center justify-between gap-2 px-3"
-                style={{
-                  ...hidden,
-                  left: -size / 2,
-                  top: -b.h / 2,
-                  width: size,
-                  height: b.h,
-                  background: b.game.spine,
-                  color: b.game.spineFg,
-                  transform: `rotateY(${a}deg) translateZ(${size / 2}px)`,
-                }}
-              >
-                <span
-                  className="truncate font-extrabold"
-                  style={{ fontSize: Math.min(20, b.h * 0.6, Math.max(11, 222 / b.game.name.length)) }}
-                >
-                  {b.game.name}
-                </span>
-                <span className="flex-none text-sm font-semibold">{minutes(b.game.duration)}</span>
-                {shade([0, 0.26, 0.2, 0.14][a / 90] ?? 0)}
-              </div>
-            ))}
-            <div
-              style={{
-                position: 'absolute',
-                left: -size / 2,
-                top: -size / 2,
-                width: size,
-                height: size,
-                transform: `rotateX(90deg) translateZ(${b.h / 2}px)`,
-              }}
-            >
-              <Cover game={b.game} className="size-full rounded-[2px]" />
-            </div>
+            <Lying game={b.game} h={b.h} size={size} />
           </div>
         ))}
       </div>
     </div>
+  )
+}
+
+/** Une boîte couchée, son long côté devant pour que le nom soit lisible. */
+function Lying({ game, h, size }: { game: Game; h: number; size: number }) {
+  const shape = useShape(game.imageUrl)
+  const short = Math.round(size * Math.min(shape.w, shape.h))
+  return (
+    <>
+      {[0, 90, 180, 270].map((a) => {
+        const long = a % 180 === 0
+        const width = long ? size : short
+        return (
+          <div
+            key={a}
+            className="flex items-center justify-between gap-2 px-3"
+            style={{
+              ...hidden,
+              left: -width / 2,
+              top: -h / 2,
+              width,
+              height: h,
+              background: game.spine,
+              color: game.spineFg,
+              transform: `rotateY(${a}deg) translateZ(${(long ? short : size) / 2}px)`,
+            }}
+          >
+            <span
+              className="truncate font-extrabold"
+              style={{ fontSize: Math.min(20, h * 0.6, Math.max(11, (width * 1.09) / game.name.length)) }}
+            >
+              {game.name}
+            </span>
+            {width > size * 0.8 && <span className="flex-none text-sm font-semibold">{minutes(game.duration)}</span>}
+            {shade([0, 0.26, 0.2, 0.14][a / 90] ?? 0)}
+          </div>
+        )
+      })}
+      <div
+        style={{
+          position: 'absolute',
+          left: -size / 2,
+          top: -size / 2,
+          width: size,
+          height: size,
+          transform: `rotateX(90deg) translateZ(${h / 2}px) rotateZ(${shape.w < shape.h ? 90 : 0}deg)`,
+        }}
+      >
+        <Cover game={game} className="size-full rounded-[2px]" />
+      </div>
+    </>
   )
 }

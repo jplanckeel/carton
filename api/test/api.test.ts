@@ -370,6 +370,33 @@ test('un jeu connu arrive avec les lignes de sa fiche de score', async () => {
   expect(v.games.find((g) => g.name === 'Renard')).not.toHaveProperty('scoreLines')
 })
 
+test('un propriétaire raconte son jeu, et ses invités le lisent', async () => {
+  const [host, lea, tom] = [new Phone(), new Phone(), new Phone()]
+  await host.login('hote@example.fr', 'Jérémy')
+  await lea.login('lea@example.fr', 'Léa')
+  const game = await host.addGame('Renard', 'ambiance', 2, 8, 20)
+  const path = `/api/collection/${game.id}/text`
+  const text = { pitch: 'Un voleur est parmi vous.', steps: ['Mens.', 'Vote.'] }
+  await lea.text('PUT', path, text, 404) // elle n'a pas ce jeu
+  await host.text('PUT', path, { steps: Array(7).fill('x') }, 400)
+  await host.text('PUT', path, text, 204)
+  expect(await host.json<OwnedGame[]>('GET', '/api/library')).toMatchObject([text])
+
+  const { slug } = await host.json<Evening>('POST', '/api/events', night(), 201)
+  const v = await tom.json<Evening>('POST', `/api/events/${slug}/rsvp`, coming('Tom'))
+  expect(v.games).toMatchObject([text])
+
+  // Léa, hors du groupe, possède la même fiche commune : chacun garde son texte.
+  await db.query('UPDATE games SET created_by = NULL WHERE id = $1', [game.id])
+  await lea.text('PUT', `/api/collection/${game.id}`, undefined, 204)
+  expect(await lea.json<OwnedGame[]>('GET', '/api/library')).toMatchObject([{ pitch: '', steps: [] }])
+  await lea.text('PUT', path, { pitch: 'À ma façon.' }, 204)
+  expect(await host.json<OwnedGame[]>('GET', '/api/library')).toMatchObject([text])
+
+  await host.text('PUT', path, {}, 204)
+  expect(await host.json<OwnedGame[]>('GET', '/api/library')).toMatchObject([{ pitch: '', steps: [] }])
+})
+
 test('les fiches déjà importées sont complétées une seule fois', async () => {
   const phone = new Phone()
   await phone.login('a@example.fr', 'Ana')
