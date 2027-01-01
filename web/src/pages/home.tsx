@@ -5,6 +5,7 @@ import { day, hour, moment } from '@/lib/dates'
 import { placeOf } from '@/lib/share'
 import { firstVisit, NAME } from '@/lib/site'
 import type { Evening } from '@/lib/types'
+import { InstallHint } from '@/ui/install-hint'
 import { Loading, Page, PrimaryLink, Problem, Secondary, SecondaryLink } from '@/ui/kit'
 import { Logo } from '@/ui/logo'
 import { Nav } from '@/ui/nav'
@@ -78,6 +79,7 @@ export function HomePage() {
     return (
       <>
         <EveningView evening={next}>
+          <InstallHint />
           <Rows title="Aussi au calendrier" evenings={others} />
           <Rows title="Déjà jouées" evenings={past.slice(0, 5)} />
         </EveningView>
@@ -98,6 +100,7 @@ export function HomePage() {
         <SecondaryLink to="/jeux">
           <LibraryBig size={20} /> Ranger mes jeux
         </SecondaryLink>
+        <InstallHint />
         <Rows title="Déjà jouées" evenings={past.slice(0, 5)} />
       </Page>
       <Nav />

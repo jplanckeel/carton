@@ -9,6 +9,7 @@ import { GamePage } from './pages/game'
 import { GroupPage } from './pages/group'
 import { HomePage } from './pages/home'
 import { HowPage } from './pages/how'
+import { InstallPage } from './pages/install'
 import { ReplyPage } from './pages/invitation'
 import { LibraryPage } from './pages/library'
 import { LoginPage } from './pages/login'
@@ -50,6 +51,7 @@ export const router = createBrowserRouter([
       { path: '/profil', element: <ProfilePage /> },
       { path: '/comment-ca-marche', element: <HowPage /> },
       { path: '/confidentialite', element: <PrivacyPage /> },
+      { path: '/installer', element: <InstallPage /> },
       { path: '/jeux', element: <LibraryPage /> },
       { path: '/jeux/ajouter', element: <AddGamePage /> },
       { path: '/jeux/:id', element: <GamePage /> },

@@ -23,6 +23,7 @@ Pour déployer une version publiée plutôt que compiler sur le serveur : `git t
 - Tu reçois le code de connexion, et pas dans les indésirables.
 - Crée une soirée, envoie-toi le lien sur WhatsApp : l'image avec la date apparaît.
 - Ouvre le lien sur un iPhone et un Android, réponds, ajoute la soirée à l'agenda.
+- Ouvre `https://ton-domaine/installer` sur un téléphone et une tablette, installe l'app, puis ouvre-la depuis son icône.
 
 WhatsApp garde les aperçus en mémoire : après un changement de date, l'ancien peut rester affiché un moment. Le lien, lui, est toujours à jour.
 
