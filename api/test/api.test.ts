@@ -13,7 +13,7 @@ import { DEMO_EMAIL, DEMO_SLUG, seedDemo } from '../src/demo/seed.ts'
 import { createApp } from '../src/http/app.ts'
 import { Limiter } from '../src/http/limit.ts'
 import { type Db, openDb } from '../src/store/db.ts'
-import { completeImports } from '../src/store/games.ts'
+import { completeImports, gameByBgg, gamesWithoutCover, saveCover } from '../src/store/games.ts'
 import type { Evening, Game, Group, Kind, OwnedGame, User } from '../src/types.ts'
 
 const DATABASE_URL = process.env.TEST_DATABASE_URL
@@ -133,6 +133,34 @@ test('on entre avec un code, valable une fois et cinq essais', async () => {
   await phone.text('GET', '/api/library')
   await phone.text('POST', '/api/auth/logout', undefined, 204)
   await phone.text('GET', '/api/library', undefined, 401)
+})
+
+test('DEV_USER ouvre son compte sans code, en développement seulement', async () => {
+  const vars = { DATABASE_URL, BASE_URL: 'https://carton.test', DEV_USER: ' Jo@Example.fr ' }
+  const config = loadConfig({ ...vars, APP_ENV: 'dev' })
+  const app = createApp({ config, db, sendMail: async () => {}, bgg: new Bgg(''), limiter: new Limiter() })
+  const me = async () => (await app.request('/api/me')).json()
+  const first = await me()
+  expect(first).toMatchObject({ user: { email: 'jo@example.fr' } })
+  expect(await me(), 'toujours le même compte').toEqual(first)
+  expect((await app.request('/api/library')).status).toBe(200)
+
+  const smtp = { SMTP_HOST: 'smtp.example.fr', MAIL_FROM: 'Carton <bonjour@example.fr>' }
+  expect(() => loadConfig({ ...vars, ...smtp, APP_ENV: 'production' })).toThrow('DEV_USER')
+})
+
+test('une fiche sans couverture la reçoit, et garde le reste', async () => {
+  const phone = new Phone()
+  await phone.login('jo@example.fr', 'Jo')
+  const { id } = await phone.addGame('Pandémie', 'cooperatif', 2, 4, 45)
+  await phone.addGame('Fait main', 'ambiance', 2, 4, 45)
+  await db.query('UPDATE games SET bgg_id = 30549 WHERE id = $1', [id])
+  expect(await gamesWithoutCover(db)).toEqual([{ bggId: 30549, name: 'Pandémie' }])
+
+  const imageUrl = 'https://cf.geekdo-images.com/x.jpg'
+  await saveCover(db, { bggId: 30549, imageUrl })
+  expect(await gameByBgg(db, 30549)).toMatchObject({ name: 'Pandémie', duration: 45, imageUrl })
+  expect(await gamesWithoutCover(db)).toEqual([])
 })
 
 test('trop de codes demandés pour la même adresse', async () => {
@@ -359,6 +387,16 @@ test('la fiche aide à choisir : mots-clés et parties déjà jouées', async ()
   expect(v.played).toEqual({ [game.id]: 1 })
   v = await new Phone().json('POST', `/api/events/${second.slug}/rsvp`, coming('Mamie'))
   expect(v.played).toEqual({})
+})
+
+test('un jeu connu arrive avec les lignes de sa fiche de score', async () => {
+  const host = new Phone()
+  await host.login('hote@example.fr', 'Jérémy')
+  await host.addGame('7 wonders', 'strategie', 2, 7, 30)
+  await host.addGame('Renard', 'ambiance', 2, 8, 20)
+  const v = await host.json<Evening>('POST', '/api/events', night(), 201)
+  expect(v.games.find((g) => g.name === '7 wonders')?.scoreLines).toContain('Guildes')
+  expect(v.games.find((g) => g.name === 'Renard')).not.toHaveProperty('scoreLines')
 })
 
 test('un propriétaire raconte son jeu, et ses invités le lisent', async () => {

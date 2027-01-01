@@ -20,6 +20,8 @@ Le nom, les nombres de joueurs (dont le nombre idéal voté par leur communauté
 
 Les fiches importées avant l'arrivée des mots-clés et de la note sont complétées au démarrage, une toutes les deux secondes. La note n'est pas rafraîchie ensuite.
 
+Des fiches liées à BoardGameGeek n'ont pas de couverture ? `task bgg` les ajoute, sans toucher au reste de la fiche.
+
 ## Les codes-barres
 
 L'API de BoardGameGeek ne propose pas de recherche par code-barres. Celui d'une boîte sert donc à retrouver une fiche déjà créée dans Carton. L'appareil photo le lit quand le navigateur sait le faire, surtout sur Android ; ailleurs, on tape les chiffres.

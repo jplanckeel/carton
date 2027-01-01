@@ -81,3 +81,7 @@ export function flat(s: string): string {
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/’/g, "'")
 }
+
+/** Découpe une liste en paquets de n au plus. */
+export const chunks = <T>(items: T[], n: number): T[][] =>
+  Array.from({ length: Math.ceil(items.length / n) }, (_, i) => items.slice(i * n, (i + 1) * n))

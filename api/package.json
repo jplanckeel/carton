@@ -10,6 +10,7 @@
     "dev": "node --env-file-if-exists=../.env.local --watch src/main.ts",
     "start": "node src/main.ts",
     "demo": "node src/main.ts demo",
+    "bgg": "node --env-file-if-exists=../.env.local src/main.ts bgg",
     "check": "biome check . && tsc",
     "format": "biome check --write .",
     "test": "vitest run"

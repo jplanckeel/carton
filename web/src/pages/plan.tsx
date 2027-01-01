@@ -1,4 +1,4 @@
-import { ArrowLeft, Hand, House, ListOrdered, Repeat2, ShoppingBag } from 'lucide-react'
+import { ArrowLeft, Hand, House, ListOrdered, Printer, Repeat2, ShoppingBag } from 'lucide-react'
 import { useState } from 'react'
 import { Navigate, useNavigate } from 'react-router'
 import { useAlternatives, useSetAnswer, useSetPlan } from '@/lib/api'
@@ -8,7 +8,7 @@ import { NAME } from '@/lib/site'
 import { kindLabel, list, minutes } from '@/lib/text'
 import type { Evening, Game, Person, Slot } from '@/lib/types'
 import { Cover } from '@/ui/cover'
-import { Primary, PrimaryLink, RoundLink, Secondary, Segmented, Sheet, useToast } from '@/ui/kit'
+import { Primary, PrimaryLink, RoundLink, Secondary, SecondaryLink, Segmented, Sheet, useToast } from '@/ui/kit'
 import { Pawn } from '@/ui/pawn'
 import { ShareSheet, WhatsAppIcon } from '@/ui/share'
 import { Guests, gameOf, personOf, useCurrentEvening } from './evening'
@@ -162,6 +162,9 @@ function Programme({ evening }: { evening: Evening }) {
             Laisser {NAME} choisir
           </Secondary>
         )}
+        <SecondaryLink to={`/s/${evening.slug}/scores`}>
+          <Printer size={20} /> Imprimer les fiches de score
+        </SecondaryLink>
         <PrimaryLink to={`/s/${evening.slug}/sacs`} replace>
           Voir qui ramène quoi
         </PrimaryLink>
