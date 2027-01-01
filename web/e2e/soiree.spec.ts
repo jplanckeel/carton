@@ -41,6 +41,18 @@ test('une soirée du début à la fin', async ({ browser }) => {
   await addGame(lea, 'Grand Virage', '45 min')
   await addGame(lea, 'Songes', '30 min')
 
+  // Elle filtre ses jeux, regarde une fiche et retrouve ses filtres au retour.
+  await lea.goto('/jeux')
+  await lea.getByRole('button', { name: 'Filtrer' }).click()
+  await lea.getByRole('group', { name: 'Durée maximum' }).getByRole('button', { name: '30 min' }).click()
+  await lea.getByRole('button', { name: 'Voir 1 jeu' }).click()
+  await expect(lea.getByRole('link', { name: /Grand Virage/ })).toHaveCount(0)
+  await lea.getByRole('link', { name: /Songes/ }).click()
+  await expect(lea.getByRole('heading', { name: 'Songes' })).toBeVisible()
+  await lea.goBack()
+  await lea.getByRole('button', { name: 'Retirer le critère 30 min max' }).click()
+  await expect(lea.getByRole('link', { name: /Grand Virage/ })).toBeVisible()
+
   // L'hôte crée la soirée et récupère le message pour WhatsApp.
   await host.goto('/soirees/nouvelle')
   await host.getByLabel('Adresse').fill('12 rue des Lilas, Lyon')
