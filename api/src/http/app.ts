@@ -4,6 +4,7 @@ import { bodyLimit } from 'hono/body-limit'
 import { PAWN_COLORS } from '../domain/rules.ts'
 import { log, redact } from '../log.ts'
 import { accountRoutes } from './accounts.ts'
+import { bringRoutes } from './bring.ts'
 import type { Services } from './context.ts'
 import { ApiError, notFound, respondError, tooBig } from './errors.ts'
 import { eventRoutes } from './events.ts'
@@ -69,7 +70,7 @@ export function createApp(s: Services) {
     return c.json({ status: 'ok' })
   })
   api.get('/config', (c) => c.json({ bgg: s.bgg.enabled, colors: PAWN_COLORS, baseUrl: s.config.baseUrl }))
-  for (const routes of [accountRoutes, gameRoutes, groupRoutes, eventRoutes]) api.route('/', routes(s))
+  for (const routes of [accountRoutes, gameRoutes, groupRoutes, eventRoutes, bringRoutes]) api.route('/', routes(s))
   api.all('*', (c) => respondError(notFound(), c))
 
   app.route('/api', api)

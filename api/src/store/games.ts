@@ -34,36 +34,47 @@ export interface OwnerText {
   ownSteps: string[] | null
 }
 
-// Limite la recherche aux fiches communes, aux siennes et à celles que
-// possèdent les membres de ses groupes ($1 = compte).
-const VISIBLE = `(g.created_by IS NULL OR g.created_by = $1 OR g.id IN (
+/** Qui cherche : un compte, ou un invité sans compte pour une soirée. */
+export type Viewer = { user: string } | { event: string }
+
+const COMMON = '(g.created_by IS NULL AND g.created_in IS NULL)'
+
+// Un compte voit les fiches communes, les siennes et celles que possèdent les
+// membres de ses groupes ($1 = compte).
+const VISIBLE_TO_USER = `(${COMMON} OR g.created_by = $1 OR g.id IN (
   SELECT c.game_id FROM collection c
   JOIN group_members a ON a.user_id = c.user_id
   JOIN group_members b ON b.group_id = a.group_id AND b.user_id = $1))`
 
-/** Cherche par nom dans le catalogue visible par ce compte. */
-export async function searchGames(db: Queryable, userId: string, q: string): Promise<Game[]> {
-  const rows = await many<GameRow>(
-    db,
-    `SELECT ${GAME} FROM games g WHERE strpos(lower(g.name), lower($2)) > 0 AND ${VISIBLE}
-     ORDER BY strpos(lower(g.name), lower($2)), g.name LIMIT 20`,
-    [userId, q],
-  )
+// Un invité voit les fiches communes, celles écrites pour cette soirée et
+// celles de ceux qui viennent ($1 = soirée).
+const VISIBLE_IN_EVENT = `(${COMMON} OR g.created_in = $1 OR g.id IN (
+  SELECT c.game_id FROM collection c JOIN participants p ON p.user_id = c.user_id
+  WHERE p.event_id = $1 AND p.answer IN ('yes', 'maybe')))`
+
+const scope = (v: Viewer): [where: string, id: string] =>
+  'user' in v ? [VISIBLE_TO_USER, v.user] : [VISIBLE_IN_EVENT, v.event]
+
+/** Cherche par code-barres ou, à défaut, par nom (deux lettres au moins) dans ce que cette personne peut voir. */
+export async function findGames(db: Queryable, viewer: Viewer, name = '', code = ''): Promise<Game[]> {
+  const [visible, id] = scope(viewer)
+  const [q, barcode] = [name.trim(), code.trim()]
+  if (!barcode && q.length < 2) return []
+  const rows = barcode
+    ? await many<GameRow>(db, `SELECT ${GAME} FROM games g WHERE g.barcode = $2 AND ${visible} LIMIT 5`, [id, barcode])
+    : await many<GameRow>(
+        db,
+        `SELECT ${GAME} FROM games g WHERE strpos(lower(g.name), lower($2)) > 0 AND ${visible}
+         ORDER BY strpos(lower(g.name), lower($2)), g.name LIMIT 20`,
+        [id, q],
+      )
   return rows.map(toGame)
 }
 
-/** Cherche par code-barres dans le catalogue visible par ce compte. */
-export async function gamesByBarcode(db: Queryable, userId: string, barcode: string): Promise<Game[]> {
-  const rows = await many<GameRow>(db, `SELECT ${GAME} FROM games g WHERE g.barcode = $2 AND ${VISIBLE} LIMIT 5`, [
-    userId,
-    barcode,
-  ])
-  return rows.map(toGame)
-}
-
-/** Renvoie une fiche si ce compte peut la voir. */
-export async function visibleGame(db: Queryable, userId: string, id: string): Promise<Game> {
-  return toGame(await one<GameRow>(db, `SELECT ${GAME} FROM games g WHERE g.id = $2 AND ${VISIBLE}`, [userId, id]))
+/** Renvoie une fiche si cette personne peut la voir. */
+export async function visibleGame(db: Queryable, viewer: Viewer, id: string): Promise<Game> {
+  const [visible, who] = scope(viewer)
+  return toGame(await one<GameRow>(db, `SELECT ${GAME} FROM games g WHERE g.id = $2 AND ${visible}`, [who, id]))
 }
 
 /** Renvoie la fiche déjà importée de BoardGameGeek. */
@@ -72,21 +83,31 @@ export async function gameByBgg(db: Queryable, bggId: number): Promise<Game | un
   return row && toGame(row)
 }
 
-/** L'auteur d'une fiche (vide : catalogue commun) et la personne qui la range chez elle. */
+/** D'où vient une fiche (rien : catalogue commun), et qui possède le jeu. */
 export interface GameOwnership {
+  /** Le compte qui l'a écrite. */
   createdBy?: string
+  /** La soirée pour laquelle un invité l'a écrite. */
+  createdIn?: string
+  /** Le compte qui la range dans sa collection. */
   owner?: string
+  /** L'invité qui apporte le jeu. */
+  bringer?: string
 }
 
-/** Ajoute une fiche et, si owner est renseigné, la range dans sa collection. */
-export function createGame(db: Db, g: Omit<Game, 'id'>, { createdBy, owner }: GameOwnership = {}): Promise<Game> {
+/** Ajoute une fiche et la range chez la personne qui possède le jeu. */
+export function createGame(
+  db: Db,
+  g: Omit<Game, 'id'>,
+  { createdBy, createdIn, owner, bringer }: GameOwnership = {},
+): Promise<Game> {
   return transaction(db, async (tx) => {
     const row = await one<GameRow>(
       tx,
       `INSERT INTO games AS g (bgg_id, barcode, name, pitch, kind, weight, min_players, max_players, best_players,
          duration_min, learn_min, min_age, steps, contents, image_url, bg, fg, spine, spine_fg, created_by,
-         tags, bgg_average, bgg_voters)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23)
+         tags, bgg_average, bgg_voters, created_in)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24)
        ON CONFLICT (bgg_id) DO UPDATE SET image_url = excluded.image_url
        RETURNING ${GAME}`,
       [
@@ -113,9 +134,11 @@ export function createGame(db: Db, g: Omit<Game, 'id'>, { createdBy, owner }: Ga
         g.tags,
         g.rating?.average ?? null,
         g.rating?.voters ?? null,
+        createdIn ?? null,
       ],
     )
     if (owner) await addToCollection(tx, owner, row.id)
+    if (bringer) await bringGame(tx, bringer, row.id)
     return toGame(row)
   })
 }
@@ -148,6 +171,20 @@ export async function addToCollection(db: Queryable, userId: string, gameId: str
 
 export const removeFromCollection = (db: Queryable, userId: string, gameId: string) =>
   change(db, 'DELETE FROM collection WHERE user_id = $1 AND game_id = $2', [userId, gameId])
+
+/** Note qu'un invité apporte ce jeu. */
+export async function bringGame(db: Queryable, participantId: string, gameId: string) {
+  await db.query('INSERT INTO brought (participant_id, game_id) VALUES ($1, $2) ON CONFLICT DO NOTHING', [
+    participantId,
+    gameId,
+  ])
+}
+
+export const leaveGame = (db: Queryable, participantId: string, gameId: string) =>
+  change(db, 'DELETE FROM brought WHERE participant_id = $1 AND game_id = $2', [participantId, gameId])
+
+export const countBrought = async (db: Queryable, participantId: string): Promise<number> =>
+  (await one<{ n: number }>(db, 'SELECT count(*)::int AS n FROM brought WHERE participant_id = $1', [participantId])).n
 
 /** Enregistre ce que ce compte raconte de son jeu. Tout vide : la fiche d'origine revient. */
 export function describeGame(db: Queryable, userId: string, gameId: string, pitch: string, steps: string[]) {

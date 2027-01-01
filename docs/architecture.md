@@ -31,7 +31,7 @@ Un seul programme sert tout : l'API, les liens de partage et l'app compilée. Il
 ## Qui est la personne en face ?
 
 - **Un compte** : cookie `carton_session`, 90 jours. On entre avec un code à six chiffres reçu par email, valable 10 minutes et 5 essais.
-- **Un invité** : cookie `carton_invite`, un an, posé quand il répond. S'il crée un compte plus tard sur le même téléphone, ses soirées le suivent.
+- **Un invité** : cookie `carton_invite`, un an, posé quand il répond. S'il crée un compte plus tard sur le même téléphone, ses soirées et les jeux qu'il a apportés le suivent.
 
 La base ne garde que l'empreinte des cookies et des codes, jamais leur valeur.
 

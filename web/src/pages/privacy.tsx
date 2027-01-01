@@ -3,7 +3,10 @@ import { Page, RoundLink } from '@/ui/kit'
 
 const FACTS = [
   ['Avec un compte', 'Ton email, ton prénom, la couleur de ton pion, ta collection, tes bandes et tes soirées.'],
-  ['Sans compte', 'Le prénom et le pion que tu choisis, ta réponse, tes envies et tes votes, rattachés à la soirée.'],
+  [
+    'Sans compte',
+    'Le prénom et le pion que tu choisis, ta réponse, tes envies, tes votes et les jeux que tu apportes, rattachés à la soirée.',
+  ],
   [
     'Qui voit quoi',
     'Les personnes qui ont le lien voient la date, le lieu et les prénoms. L’adresse n’apparaît qu’à celles qui viennent.',

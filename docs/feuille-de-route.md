@@ -21,7 +21,6 @@
 | Idée | Pourquoi | Effort |
 | --- | --- | --- |
 | Photographier son étagère | Ajouter vingt jeux d'un coup au lieu de les taper. Demande un service de reconnaissance d'images, donc un coût par photo | grand |
-| « J'apporte aussi » pour un invité | Aujourd'hui, seuls les jeux des comptes sont proposés | petit |
 | Rappel la veille | Un email aux comptes, avec leur sac | moyen |
 | Entrer avec Google ou une clé d'accès | Éviter d'attendre l'email | moyen |
 | Lien personnel pour un invité | Se retrouver sur un autre téléphone | petit |

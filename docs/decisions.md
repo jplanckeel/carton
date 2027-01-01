@@ -8,6 +8,14 @@ Un compte à créer juste pour dire « je viens », c'est assez pour ne pas rép
 
 Le prix : s'il ouvre le lien depuis un autre téléphone, il est inconnu et répond une deuxième fois. L'hôte peut retirer le doublon. Même chose sur iPhone entre Safari et l'app installée, qui ne partagent pas leurs cookies.
 
+## Un invité apporte ses jeux pour une soirée
+
+Sans compte, pas de collection. Un invité propose donc ses jeux à la soirée elle-même, et ils comptent dans le vote et les sacs comme les autres. S'il crée un compte sur le même téléphone, ils rejoignent sa collection.
+
+Une fiche écrite par un invité reste dans sa soirée : n'importe qui peut ouvrir un lien, et le catalogue commun ne doit pas se remplir de fiches anonymes.
+
+Le prix : à la soirée suivante, il les propose à nouveau.
+
 ## Une connexion par code, sans mot de passe
 
 Rien à retenir, rien à voler, et pas d'écran « mot de passe oublié ». Un code plutôt qu'un lien : sur téléphone, le lien s'ouvre souvent dans le navigateur de la messagerie, pas là où on a commencé.

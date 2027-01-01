@@ -263,14 +263,34 @@ export const updateParticipant = (db: Queryable, p: Omit<Participant, 'userId' |
 export const removeParticipant = (db: Queryable, eventId: string, id: string) =>
   change(db, 'DELETE FROM participants WHERE id = $1 AND event_id = $2', [id, eventId])
 
-/** Rattache à un compte les soirées suivies comme invité. */
-export async function claimGuest(db: Queryable, userId: string, guest: Buffer) {
-  await db.query(
-    `UPDATE participants p SET user_id = $1, guest_hash = NULL
-     WHERE p.guest_hash = $2 AND p.user_id IS NULL
-       AND NOT EXISTS (SELECT 1 FROM participants q WHERE q.event_id = p.event_id AND q.user_id = $1)`,
-    [userId, guest],
-  )
+/** Rattache à un compte les soirées suivies comme invité. Les jeux apportés rejoignent sa collection. */
+export function claimGuest(db: Db, userId: string, guest: Buffer): Promise<void> {
+  return transaction(db, async (tx) => {
+    const claimed = await many<{ id: string }>(
+      tx,
+      `UPDATE participants p SET user_id = $1, guest_hash = NULL
+       WHERE p.guest_hash = $2 AND p.user_id IS NULL
+         AND NOT EXISTS (SELECT 1 FROM participants q WHERE q.event_id = p.event_id AND q.user_id = $1)
+       RETURNING p.id`,
+      [userId, guest],
+    )
+    const brought = await many<{ id: string }>(
+      tx,
+      'DELETE FROM brought WHERE participant_id = ANY($1::uuid[]) RETURNING game_id AS id',
+      [claimed.map((p) => p.id)],
+    )
+    const ids = brought.map((g) => g.id)
+    await tx.query(
+      `INSERT INTO collection (user_id, game_id) SELECT $1, unnest($2::uuid[])
+       ON CONFLICT DO NOTHING`,
+      [userId, ids],
+    )
+    // Sa fiche n'appartient plus à la soirée : elle ne doit pas disparaître avec elle.
+    await tx.query(
+      `UPDATE games SET created_by = $1, created_in = NULL WHERE id = ANY($2::uuid[]) AND created_in IS NOT NULL`,
+      [userId, ids],
+    )
+  })
 }
 
 // ---- Votes, jeux et parties
@@ -312,7 +332,10 @@ export async function eventGames(
   const rows = await many<GameRow & OwnerText & { who: string }>(
     db,
     `SELECT p.id AS who, ${OWNER_TEXT}, ${GAME} FROM participants p
-     JOIN collection c ON c.user_id = p.user_id JOIN games g ON g.id = c.game_id
+     JOIN LATERAL (
+       SELECT game_id, pitch, steps FROM collection WHERE user_id = p.user_id
+       UNION ALL SELECT game_id, NULL, NULL FROM brought WHERE participant_id = p.id
+     ) c ON true JOIN games g ON g.id = c.game_id
      WHERE p.event_id = $1 AND p.answer <> 'no' ORDER BY g.name, p.created_at`,
     [eventId],
   )

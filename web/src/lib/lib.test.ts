@@ -60,6 +60,7 @@ const evening: Evening = {
     host: false,
     account: true,
     moods: [],
+    brings: [],
     votes: {},
     dates: {},
   },
