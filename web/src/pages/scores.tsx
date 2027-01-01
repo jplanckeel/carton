@@ -49,10 +49,10 @@ export function ScoresPage() {
           <RoundLink to={`/s/${evening.slug}/programme`} label="Retour au programme">
             <ArrowLeft size={22} />
           </RoundLink>
-          <h1 className="text-[28px] leading-none font-extrabold tracking-[-0.02em]">Fiches de score</h1>
+          <h1 className="text-title">Fiches de score</h1>
         </header>
         {games.length === 0 ? (
-          <p className="m-auto max-w-72 text-center text-lg text-sec">
+          <p className="m-auto max-w-72 text-center text-lead text-sec">
             Le programme est vide. Reviens quand il y aura des jeux à jouer.
           </p>
         ) : (
@@ -64,7 +64,7 @@ export function ScoresPage() {
                     key={g.id}
                     on={!skipped.includes(g.id)}
                     onClick={() => setSkipped(toggle(skipped, g.id))}
-                    icon={<span className="size-5 rounded-md" style={{ background: g.bg }} />}
+                    icon={<span className="size-5 rounded-box" style={{ background: g.bg }} />}
                   >
                     {g.name}
                   </Choice>
@@ -91,7 +91,7 @@ export function ScoresPage() {
                   )),
                 )
               ) : (
-                <p className="py-10 text-center text-lg text-sec">
+                <p className="py-10 text-center text-lead text-sec">
                   {chosen.length === 0 ? 'Choisis au moins un jeu.' : 'Choisis au moins un joueur.'}
                 </p>
               )}
@@ -111,7 +111,7 @@ export function ScoresPage() {
 function Choices({ title, children }: { title: string; children: ReactNode }) {
   return (
     <fieldset className="m-0 min-w-0 border-0 p-0">
-      <legend className="mb-2 p-0 text-lg font-extrabold">{title}</legend>
+      <legend className="mb-2 p-0 text-strong">{title}</legend>
       <div className="flex flex-wrap gap-2">{children}</div>
     </fieldset>
   )
@@ -151,7 +151,7 @@ const CELL = 'border-[0.1em] border-night/45'
 function ScoreSheet({ game, players, evening }: { game: Game; players: Person[]; evening: Evening }) {
   const d = day(evening.startsAt, evening.tz)
   return (
-    <article className="@container break-inside-avoid overflow-hidden rounded-2xl bg-white text-night ring-1 ring-line print:rounded-none print:ring-0">
+    <article className="@container break-inside-avoid overflow-hidden rounded-thumb bg-white text-night ring-1 ring-line print:rounded-none print:ring-0">
       <div className="p-[3.4em] pb-[1.6em] text-[calc(100cqw/60)] leading-[1.2]">
         <header className="mb-[1em] flex items-end justify-between gap-[2em]">
           <h2 className="min-w-0 text-[2.3em] leading-none font-extrabold break-words">{game.name}</h2>

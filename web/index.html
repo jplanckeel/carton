@@ -3,16 +3,21 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Carton, vos soirées jeux</title>
-    <meta name="description" content="Partagez vos jeux de société, votez, et sachez qui ramène quoi." />
+    <title>%NOM%, vos soirées jeux</title>
     <meta name="theme-color" content="#35246B" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
-    <meta name="apple-mobile-web-app-title" content="Carton" />
+    <meta name="apple-mobile-web-app-title" content="%NOM%" />
     <!--apercu-->
+    <script src="/intro.js"></script>
   </head>
   <body>
     <div id="root"></div>
+    <!-- Cachée sans JavaScript : voir public/intro.js et src/intro.css. -->
+    <div id="intro" aria-hidden="true">
+      <!--logo-->
+      <p>%NOM%</p>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

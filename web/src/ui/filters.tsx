@@ -37,7 +37,7 @@ export function FilterSheet({ games, me, criteria, found, onToggle, onClear, onC
 
   const group = (key: FilterKey, title: string, options: Option[], inline = false) => (
     <fieldset className="m-0 min-w-0 border-0 p-0">
-      <legend className="mb-2 p-0 text-lg font-bold">{title}</legend>
+      <legend className="mb-2 p-0 text-strong">{title}</legend>
       <div className={inline ? 'grid auto-cols-fr grid-flow-col gap-1.5' : 'flex flex-wrap gap-2'}>
         {options.map((o) => {
           const on = isOn(key, o.id)
@@ -48,7 +48,7 @@ export function FilterSheet({ games, me, criteria, found, onToggle, onClear, onC
               aria-pressed={on}
               disabled={!on && !leavesGames(games, criteria, { key, value: o.id })}
               onClick={() => onToggle({ key, value: o.id })}
-              className={`flex h-11 items-center justify-center gap-1.5 rounded-[14px] font-semibold disabled:opacity-40 ${inline ? 'px-1' : 'px-4'} ${
+              className={`flex h-11 items-center justify-center gap-1.5 rounded-thumb font-semibold disabled:opacity-40 ${inline ? 'px-1' : 'px-4'} ${
                 on ? 'bg-primary text-primary-ink' : 'bg-soft text-ink'
               }`}
             >

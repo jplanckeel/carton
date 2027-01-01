@@ -261,6 +261,17 @@ test('un invité sans compte apporte un jeu', async ({ browser }) => {
   await expect(tom.getByText('Propose tes jeux')).toBeVisible()
 })
 
+test('sans JavaScript, les pages publiques se lisent quand même', async ({ browser }) => {
+  const page = await (await browser.newContext({ javaScriptEnabled: false })).newPage()
+  await page.goto('/')
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('qui ramène quoi')
+  await page.getByRole('link', { name: 'Voir comment ça marche' }).click()
+  await expect(page.getByRole('heading', { name: 'Questions fréquentes' })).toBeVisible()
+  await expect(page).toHaveTitle(/^Organiser une soirée jeux de société/)
+  await page.goto('/confidentialite')
+  await expect(page.getByText('Les cookies')).toBeVisible()
+})
+
 test('un lien inconnu et une page inconnue', async ({ page }) => {
   await page.goto('/s/nimportequoi')
   await expect(page.getByText('Cette soirée n’existe pas ou plus.')).toBeVisible()

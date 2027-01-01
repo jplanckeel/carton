@@ -166,7 +166,7 @@ function Card({ evening, game, next, at, total, onVote, onUndo }: CardProps) {
   }
   // Sur une boîte jaune, le bouton jaune se perdrait.
   const yellow = /^#f[c-f][bcd]/i.test(game.bg)
-  const action = 'token flex h-22 flex-col items-center justify-center gap-1.25 text-base font-bold'
+  const action = 'token flex h-22 flex-col items-center justify-center gap-1.25 text-body font-bold'
 
   return (
     <main
@@ -226,7 +226,7 @@ function Card({ evening, game, next, at, total, onVote, onUndo }: CardProps) {
             {wish !== null && phase === 'drag' && (
               <span
                 aria-hidden="true"
-                className={`pointer-events-none absolute -top-5 left-1/2 flex h-12 items-center rounded-full px-5.5 text-xl font-extrabold whitespace-nowrap ${['bg-night text-white', 'bg-white text-night', 'bg-sun text-night'][wish]}`}
+                className={`pointer-events-none absolute -top-5 left-1/2 flex h-12 items-center rounded-full px-5.5 text-action whitespace-nowrap ${['bg-night text-white', 'bg-white text-night', 'bg-sun text-night'][wish]}`}
                 style={{ transform: `translateX(calc(-50% + ${[72, 0, -72][wish]}px))` }}
               >
                 {LABELS[wish]}
@@ -235,8 +235,8 @@ function Card({ evening, game, next, at, total, onVote, onUndo }: CardProps) {
           </div>
         </div>
 
-        <h1 className="mt-1 text-4xl leading-none font-extrabold tracking-[-0.02em]">{game.name}</h1>
-        {game.pitch && <p className="mt-2 line-clamp-2 text-lg leading-[1.3]">{game.pitch}</p>}
+        <h1 className="mt-1 text-headline">{game.name}</h1>
+        {game.pitch && <p className="mt-2 line-clamp-2 text-lead leading-[1.3]">{game.pitch}</p>}
         <div className="mt-3 flex items-center gap-4.5 font-semibold">
           <span className="flex items-center gap-1.5">
             <Timer size={20} /> {minutes(game.duration)}
@@ -260,22 +260,22 @@ function Card({ evening, game, next, at, total, onVote, onUndo }: CardProps) {
             <Sparkles size={20} className="flex-none" /> {flavors(game).join(', ')}
           </span>
         </div>
-        <p className="mt-auto mb-2 pt-2 text-center text-[15px]">
+        <p className="mt-auto mb-2 pt-2 text-center text-detail">
           {at === 0 ? 'Glisse à droite si ça te tente, à gauche sinon' : 'Les autres votes s’affichent à la fin'}
         </p>
         <div className="grid grid-cols-[1fr_1fr_1.35fr] gap-2">
-          <button type="button" onClick={() => cast(0)} className={`${action} rounded-[28px] bg-night text-white`}>
+          <button type="button" onClick={() => cast(0)} className={`${action} rounded-choice bg-night text-white`}>
             <X size={24} strokeWidth={2.4} />
             {LABELS[0]}
           </button>
-          <button type="button" onClick={() => cast(1)} className={`${action} rounded-[28px] bg-white text-night`}>
+          <button type="button" onClick={() => cast(1)} className={`${action} rounded-choice bg-white text-night`}>
             <Check size={24} strokeWidth={2.4} />
             {LABELS[1]}
           </button>
           <button
             type="button"
             onClick={() => cast(2)}
-            className={`${action} rounded-[44px] text-lg ${yellow ? 'bg-[#35246b] text-white' : 'bg-sun text-night'}`}
+            className={`${action} rounded-panel text-lead ${yellow ? 'bg-hero text-white' : 'bg-sun text-night'}`}
           >
             <Heart size={26} strokeWidth={2.4} />
             {LABELS[2]}
@@ -299,12 +299,12 @@ function Rules({ game, onMore, hidden }: { game: Game; onMore: () => void; hidde
           ))}
         </ol>
       ) : (
-        <p className="text-lg font-semibold">Personne n’a encore résumé la règle de ce jeu.</p>
+        <p className="text-strong">Personne n’a encore résumé la règle de ce jeu.</p>
       )}
       <button
         type="button"
         onClick={onMore}
-        className="h-11 flex-none rounded-full bg-white text-base font-bold text-night"
+        className="h-11 flex-none rounded-full bg-white text-body font-bold text-night"
       >
         Fiche complète
       </button>
@@ -335,7 +335,7 @@ function Recap({ evening, votes, failed, onChange, onRetry }: RecapProps) {
   const voters = evening.participants.filter((p) => p.voted && p.answer !== 'no').length
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-5 pt-[max(1.6rem,env(safe-area-inset-top))] pb-[max(1.4rem,env(safe-area-inset-bottom))]">
-      <h1 className="text-[38px] leading-none font-extrabold tracking-[-0.02em]">
+      <h1 className="text-headline">
         {failed
           ? 'Tes votes ne sont pas partis'
           : top && wanted > 1
@@ -344,7 +344,7 @@ function Recap({ evening, votes, failed, onChange, onRetry }: RecapProps) {
               ? 'Vos envies sont partagées'
               : 'C’est noté'}
       </h1>
-      <p className="mt-2.5 mb-3.5 text-[17px] text-sec">
+      <p className="mt-2.5 mb-3.5 text-body text-sec">
         {failed
           ? 'Ils sont gardés sur ton téléphone. Réessaie quand tu as du réseau.'
           : voters > 1
@@ -357,10 +357,10 @@ function Recap({ evening, votes, failed, onChange, onRetry }: RecapProps) {
           const fans = (evening.fans?.[g.id] ?? []).map((id) => personOf(evening, id)).filter((p) => p !== undefined)
           return (
             <li key={g.id} className="flex items-center gap-3">
-              <Cover game={g} className="size-15.5 flex-none rounded-lg" />
+              <Cover game={g} className="size-15.5 flex-none rounded-thumb" />
               <div className="min-w-0 flex-1">
-                <div className="text-[17px] leading-[1.15] font-bold">{g.name}</div>
-                <div className="flex h-6.5 items-center text-[15px] text-sec">
+                <div className="text-control leading-[1.15]">{g.name}</div>
+                <div className="flex h-6.5 items-center text-detail text-sec">
                   {fans.slice(0, 6).map((p) => (
                     <Pawn key={p.id} color={p.color} size={22} className="-mr-0.75" />
                   ))}
@@ -375,7 +375,7 @@ function Recap({ evening, votes, failed, onChange, onRetry }: RecapProps) {
                 type="button"
                 aria-label={`${g.name} : ${LABELS[mine]}. Changer mon vote`}
                 onClick={() => onChange(g.id, ((mine + 2) % 3) as Vote)}
-                className={`token h-11.5 w-26 flex-none rounded-full text-[15px] font-bold ${COLORS[mine]}`}
+                className={`token h-11.5 w-26 flex-none rounded-full text-detail font-bold ${COLORS[mine]}`}
               >
                 {LABELS[mine]}
               </button>

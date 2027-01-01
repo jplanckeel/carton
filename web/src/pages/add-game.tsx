@@ -117,10 +117,10 @@ function Result({ game }: { game: Game }) {
   const own = useOwnGame(slug)
   const toast = useToast()
   return (
-    <li className="flex items-center gap-3.25 rounded-[22px] bg-soft p-2 pr-3">
-      <Cover game={game} className="size-16 flex-none rounded-[14px]" />
+    <li className="flex items-center gap-3.25 rounded-slot bg-soft p-2 pr-3">
+      <Cover game={game} className="size-16 flex-none rounded-thumb" />
       <span className="min-w-0 flex-1 leading-[1.25]">
-        <strong className="block text-lg leading-[1.15]">{game.name}</strong>
+        <strong className="block text-strong">{game.name}</strong>
         {range(game.minPlayers, game.maxPlayers)}, {minutes(game.duration)}
       </span>
       {has(game.id) ? (
@@ -137,7 +137,7 @@ function Result({ game }: { game: Game }) {
               { onSuccess: () => toast(words.added(game.name)), onError: (e) => toast(e.message) },
             )
           }
-          className="token h-11 rounded-2xl bg-sun px-4 font-bold text-night"
+          className="token h-11 rounded-thumb bg-sun px-4 font-bold text-night"
         >
           {words.add}
         </button>
@@ -160,7 +160,7 @@ function Find({ onScan, onCreate }: { onScan: () => void; onCreate: (name: strin
   const hits = bgg.data?.filter((h) => !known.has(h.bggId)).slice(0, 12) ?? []
   return (
     <>
-      <label className="flex h-14 items-center gap-2.5 rounded-full bg-soft px-4.5 text-sec focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-[#2f6bff]">
+      <label className="flex h-14 items-center gap-2.5 rounded-full bg-soft px-4.5 text-sec focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus">
         <Search size={22} />
         <input
           type="search"
@@ -168,7 +168,7 @@ function Find({ onScan, onCreate }: { onScan: () => void; onCreate: (name: strin
           onChange={(e) => setQ(e.target.value)}
           placeholder="Le nom du jeu"
           aria-label="Chercher un jeu par son nom"
-          className="h-13 min-w-0 flex-1 appearance-none border-0 bg-transparent text-lg font-semibold text-ink outline-none"
+          className="h-13 min-w-0 flex-1 appearance-none border-0 bg-transparent text-strong text-ink outline-none"
         />
       </label>
       {q.trim().length < 2 ? (
@@ -193,9 +193,9 @@ function Find({ onScan, onCreate }: { onScan: () => void; onCreate: (name: strin
               {bgg.error && <p className="text-sec">{bgg.error.message}</p>}
               <ul className="flex flex-col gap-2">
                 {hits.map((h) => (
-                  <li key={h.bggId} className="flex items-center gap-3 rounded-[22px] bg-soft py-2 pr-3 pl-4.5">
+                  <li key={h.bggId} className="flex items-center gap-3 rounded-slot bg-soft py-2 pr-3 pl-4.5">
                     <span className="min-w-0 flex-1">
-                      <strong className="text-lg">{h.name}</strong>{' '}
+                      <strong className="text-strong">{h.name}</strong>{' '}
                       {h.year > 0 && <span className="text-sec">{h.year}</span>}
                     </span>
                     <button
@@ -207,7 +207,7 @@ function Find({ onScan, onCreate }: { onScan: () => void; onCreate: (name: strin
                           onError: (e) => toast(e.message),
                         })
                       }
-                      className="token h-11 rounded-2xl bg-sun px-4 font-bold text-night disabled:opacity-60"
+                      className="token h-11 rounded-thumb bg-sun px-4 font-bold text-night disabled:opacity-60"
                     >
                       {words.add}
                     </button>
@@ -220,7 +220,7 @@ function Find({ onScan, onCreate }: { onScan: () => void; onCreate: (name: strin
           {local.isSuccess && !bgg.isFetching && (
             <div className="flex flex-col gap-2.5">
               {local.data.length + hits.length === 0 && (
-                <p className="text-lg text-sec">On ne connaît pas encore ce jeu.</p>
+                <p className="text-lead text-sec">On ne connaît pas encore ce jeu.</p>
               )}
               <Secondary onClick={() => onCreate(q.trim())}>
                 <PencilLine size={20} /> Créer la fiche de « {q.trim()} »
@@ -262,7 +262,7 @@ function Scan({ onCreate }: { onCreate: (barcode: string) => void }) {
           </ul>
         ) : (
           <>
-            <p className="text-lg">{words.unknown}</p>
+            <p className="text-lead">{words.unknown}</p>
             <Primary onClick={() => onCreate(code)}>Remplir la fiche</Primary>
           </>
         )}
@@ -274,7 +274,7 @@ function Scan({ onCreate }: { onCreate: (barcode: string) => void }) {
       {canScan() ? (
         <Scanner onFound={look} />
       ) : (
-        <p className="text-lg text-sec">
+        <p className="text-lead text-sec">
           Ce navigateur ne sait pas lire un code-barres. Tape ses chiffres, ils sont écrits juste en dessous.
         </p>
       )}
@@ -317,14 +317,13 @@ function Stepper({
   max: number
   onChange: (n: number) => void
 }) {
-  const button =
-    'flex size-11 items-center justify-center rounded-full bg-bg text-2xl leading-none font-bold text-ink disabled:opacity-40'
+  const button = 'flex size-11 items-center justify-center rounded-full bg-bg text-section text-ink disabled:opacity-40'
   return (
     // biome-ignore lint/a11y/useSemanticElements: un fieldset casserait la grille
     <div
       role="group"
       aria-label={label}
-      className="flex flex-col gap-1.5 rounded-[20px] bg-soft px-3 py-2.5 text-center text-sm text-sec"
+      className="flex flex-col gap-1.5 rounded-field bg-soft px-3 py-2.5 text-center text-label text-sec"
     >
       {label}
       <span className="flex items-center justify-between">
@@ -337,7 +336,7 @@ function Stepper({
         >
           −
         </button>
-        <output className="text-2xl font-extrabold text-ink">{value}</output>
+        <output className="text-section text-ink">{value}</output>
         <button
           type="button"
           aria-label={`${label}, un de plus`}
@@ -434,7 +433,7 @@ function GameForm({ name: first, barcode, onDone }: { name: string; barcode: str
           onChange={(n) => set({ maxPlayers: n, minPlayers: Math.min(n, input.minPlayers) })}
         />
       </div>
-      <span className="-mb-2 text-xl font-bold">Une partie dure</span>
+      <span className="-mb-2 text-action">Une partie dure</span>
       <Segmented
         label="Durée"
         options={DURATIONS.map((d) => ({ id: d, label: d < 60 ? `${d} min` : minutes(d).replace(' ', '\u00a0') }))}
@@ -442,7 +441,7 @@ function GameForm({ name: first, barcode, onDone }: { name: string; barcode: str
         onChange={(duration) => set({ duration })}
         className="grid-flow-row! grid-cols-3"
       />
-      <span className="-mb-2 text-xl font-bold">C’est plutôt</span>
+      <span className="-mb-2 text-action">C’est plutôt</span>
       <Segmented<Kind> label="Genre" options={KINDS} value={input.kind} onChange={(kind) => set({ kind })} />
       <Segmented<Weight>
         label="Difficulté"
@@ -450,7 +449,7 @@ function GameForm({ name: first, barcode, onDone }: { name: string; barcode: str
         value={input.weight}
         onChange={(weight) => set({ weight })}
       />
-      <span className="-mb-2 text-xl font-bold">Ce qu’on y fait ({MAX_TAGS} au plus)</span>
+      <span className="-mb-2 text-action">Ce qu’on y fait ({MAX_TAGS} au plus)</span>
       {/* biome-ignore lint/a11y/useSemanticElements: un fieldset casserait la mise en page */}
       <div role="group" aria-label="Ce qu’on y fait" className="flex flex-wrap gap-2">
         {TAGS.map((t) => {

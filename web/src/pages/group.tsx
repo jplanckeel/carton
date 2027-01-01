@@ -32,9 +32,9 @@ export function GroupPage() {
     return (
       <main className="flex min-h-dvh flex-col justify-center gap-6 bg-hero px-5 py-10 text-white">
         <div className="mx-auto flex w-full max-w-md flex-col gap-6">
-          <p className="text-xl font-semibold">On partage nos jeux ici</p>
-          <h1 className="text-[56px] leading-[0.92] font-extrabold tracking-[-0.03em] break-words">{group.name}</h1>
-          <p className="text-lg">
+          <p className="text-action">On partage nos jeux ici</p>
+          <h1 className="text-display break-words">{group.name}</h1>
+          <p className="text-lead">
             {count > 1 ? `Vous serez ${count + 1} à mettre vos jeux en commun.` : 'Mettez vos jeux en commun.'} Les
             membres voient ton prénom et ta collection.
           </p>
@@ -63,7 +63,7 @@ export function GroupPage() {
         </RoundLink>
       }
     >
-      <p className="text-lg text-sec">
+      <p className="text-lead text-sec">
         {plural(
           group.members.reduce((s, m) => s + m.games, 0),
           'jeu',
@@ -73,9 +73,9 @@ export function GroupPage() {
       </p>
       <ul className="flex flex-col gap-2.5">
         {group.members.map((m) => (
-          <li key={m.userId} className="flex items-center gap-3.5 rounded-3xl bg-soft px-4.5 py-3">
+          <li key={m.userId} className="flex items-center gap-3.5 rounded-row bg-soft px-4.5 py-3">
             <Pawn color={m.color} size={36} />
-            <span className="flex-1 text-lg font-bold">{m.name}</span>
+            <span className="flex-1 text-strong">{m.name}</span>
             <span className="text-sec">{plural(m.games, 'jeu', 'jeux')}</span>
           </li>
         ))}

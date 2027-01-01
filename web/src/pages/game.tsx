@@ -165,7 +165,7 @@ export function GameSheet({ game, evening, onClose }: { game: Game; evening: Eve
       className="sheet-up fixed inset-0 z-30 overflow-y-auto bg-bg text-ink"
     >
       <Details game={game} onBack={onClose} icon={<X size={22} />} label="Fermer la fiche">
-        <h2 className="mt-3.5 text-2xl leading-[1.1] font-extrabold">
+        <h2 className="mt-3.5 text-section">
           Pour {evening.dates ? 'cette soirée' : dayText(evening.startsAt, evening.tz)}
         </h2>
         <Fact icon={<Users size={22} />}>
@@ -193,7 +193,7 @@ export function GameSheet({ game, evening, onClose }: { game: Game; evening: Eve
 
 function Fact({ icon, children }: { icon: ReactNode; children: ReactNode }) {
   return (
-    <p className="flex gap-3 text-[17px]">
+    <p className="flex gap-3 text-body">
       <span className="flex-none">{icon}</span>
       <span>{children}</span>
     </p>
@@ -221,7 +221,7 @@ function Details({ game: g, onBack, icon, label, children }: DetailsProps) {
   return (
     <div className="lg:mx-auto lg:grid lg:max-w-5xl lg:grid-cols-2 lg:gap-8 lg:p-8">
       <div
-        className="overflow-hidden rounded-b-[36px] px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-6.5 lg:self-start lg:rounded-[36px]"
+        className="overflow-hidden rounded-b-panel px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-6.5 lg:self-start lg:rounded-panel"
         style={{ background: g.bg, color: g.fg }}
       >
         <div className="flex justify-between">
@@ -264,11 +264,11 @@ function Details({ game: g, onBack, icon, label, children }: DetailsProps) {
             }
           />
         </div>
-        <h1 className="mt-2 text-[40px] leading-none font-extrabold tracking-[-0.02em] break-words">{g.name}</h1>
-        {g.pitch && <p className="mt-2 text-lg leading-[1.3]">{g.pitch}</p>}
+        <h1 className="mt-2 text-headline break-words">{g.name}</h1>
+        {g.pitch && <p className="mt-2 text-lead leading-[1.3]">{g.pitch}</p>}
       </div>
       <div className="mx-auto flex w-full max-w-lg flex-col gap-2.5 px-5 pt-4.5 pb-5 lg:px-0 lg:pt-0">
-        <div className="flex flex-col gap-3 rounded-3xl bg-soft px-4.5 py-4">
+        <div className="flex flex-col gap-3 rounded-row bg-soft px-4.5 py-4">
           <div aria-hidden="true" className="flex justify-between">
             {Array.from({ length: seats }, (_, i) => i + 1).map((n) => {
               const ok = n >= g.minPlayers && n <= g.maxPlayers
@@ -277,7 +277,7 @@ function Details({ game: g, onBack, icon, label, children }: DetailsProps) {
                 <div key={n} className="flex w-8 flex-col items-center gap-0.5">
                   <Pawn color={`var(--seat-${top ? 1 : ok ? 2 : 3})`} size={seats > 8 ? 26 : 30} />
                   <span
-                    className={`text-[15px] ${top ? 'font-extrabold' : 'font-medium'} ${ok ? 'text-ink' : 'text-dim'}`}
+                    className={`text-detail ${top ? 'font-extrabold' : 'font-medium'} ${ok ? 'text-ink' : 'text-dim'}`}
                   >
                     {n}
                   </span>
@@ -285,23 +285,23 @@ function Details({ game: g, onBack, icon, label, children }: DetailsProps) {
               )
             })}
           </div>
-          <p className="text-lg">
+          <p className="text-lead">
             <strong>{range(g.minPlayers, g.maxPlayers)}</strong>
             {best(g)}
           </p>
         </div>
         <div className="grid grid-cols-[1.25fr_1fr] gap-2.5">
-          <div className="row-span-2 flex flex-col justify-between gap-3.5 rounded-3xl bg-sun p-4.5 text-night">
+          <div className="row-span-2 flex flex-col justify-between gap-3.5 rounded-row bg-sun p-4.5 text-night">
             <Timer size={28} />
             <div>
-              <p className="text-[34px] leading-none font-extrabold">{minutes(g.duration)}</p>
+              <p className="text-headline">{minutes(g.duration)}</p>
               {g.learn > 0 && <p className="mt-1.5">et {g.learn} min pour expliquer les règles</p>}
             </div>
           </div>
-          <div className="flex items-center gap-3 rounded-3xl bg-soft px-4.5 py-3.75 text-lg font-bold">
+          <div className="flex items-center gap-3 rounded-row bg-soft px-4.5 py-3.75 text-strong">
             <Brain size={24} /> {weightLabel(g.weight)}
           </div>
-          <div className="flex items-center gap-3 rounded-3xl bg-soft px-4.5 py-3.75 text-lg font-bold">
+          <div className="flex items-center gap-3 rounded-row bg-soft px-4.5 py-3.75 text-strong">
             <Cake size={24} /> {g.minAge > 0 ? `Dès ${g.minAge} ans` : 'Tout âge'}
           </div>
         </div>
@@ -314,8 +314,8 @@ function Details({ game: g, onBack, icon, label, children }: DetailsProps) {
         </ul>
         {g.steps.length > 0 && (
           <>
-            <h2 className="mt-3.5 text-2xl leading-[1.1] font-extrabold">Comment on joue</h2>
-            <ol className="m-0 flex list-decimal flex-col gap-1.5 pl-5.5 text-[17px]">
+            <h2 className="mt-3.5 text-section">Comment on joue</h2>
+            <ol className="m-0 flex list-decimal flex-col gap-1.5 pl-5.5 text-body">
               {g.steps.map((s) => (
                 <li key={s} className="pl-1.5">
                   {s}

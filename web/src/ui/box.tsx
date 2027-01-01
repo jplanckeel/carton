@@ -91,7 +91,7 @@ export function Box({ game, size, transform, transition, back, alt = '' }: BoxPr
       }}
     >
       <div style={{ ...hidden, inset: 0, transform: `translateZ(${d / 2}px)` }}>
-        <Cover game={game} alt={alt} className="size-full rounded-[3px]" />
+        <Cover game={game} alt={alt} className="size-full rounded-box" />
       </div>
       <div
         className="flex items-center justify-center overflow-hidden"
@@ -120,7 +120,7 @@ export function Box({ game, size, transform, transition, back, alt = '' }: BoxPr
       />
       {back && (
         <div
-          className="@container-size flex flex-col rounded-[3px]"
+          className="@container-size flex flex-col rounded-box"
           style={{
             ...hidden,
             left: (size - w) / 2,
@@ -238,7 +238,7 @@ function Lying({ game, h, size }: { game: Game; h: number; size: number }) {
             >
               {game.name}
             </span>
-            {width > size * 0.8 && <span className="flex-none text-sm font-semibold">{minutes(game.duration)}</span>}
+            {width > size * 0.8 && <span className="flex-none text-label font-semibold">{minutes(game.duration)}</span>}
             {shade([0, 0.26, 0.2, 0.14][a / 90] ?? 0)}
           </div>
         )
@@ -253,7 +253,7 @@ function Lying({ game, h, size }: { game: Game; h: number; size: number }) {
           transform: `rotateX(90deg) translateZ(${h / 2}px) rotateZ(${shape.w < shape.h ? 90 : 0}deg)`,
         }}
       >
-        <Cover game={game} className="size-full rounded-[2px]" />
+        <Cover game={game} className="size-full rounded-box" />
       </div>
     </>
   )

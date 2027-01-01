@@ -1,6 +1,7 @@
 // Dessine l'aperçu du lien affiché par WhatsApp, Messages, etc.
 import { fileURLToPath } from 'node:url'
-import { createCanvas, GlobalFonts, type SKRSContext2D } from '@napi-rs/canvas'
+import { createCanvas, GlobalFonts, Path2D, type SKRSContext2D } from '@napi-rs/canvas'
+import { NAME } from '../site.ts'
 
 const WIDTH = 1200
 const HEIGHT = 630
@@ -20,14 +21,16 @@ export interface Card {
   detail: string
 }
 
-type Point = [x: number, y: number]
-
-// De haut en bas : dessus, côté, épaisseur.
-const PILE = [
-  { top: '#FFC93C', side: '#F2542D', shade: '#B73F22', height: 46 },
-  { top: '#5FD0C5', side: '#2F9C93', shade: '#23766F', height: 40 },
-  { top: '#F0A6DC', side: '#C8629F', shade: '#984A78', height: 58 },
-  { top: '#8FB0FF', side: '#2559AE', shade: '#1C4384', height: 44 },
+// Le logo, pour un fond violet. Source : brand/generer.py
+const HANDLE = 'M150 260V166a106 106 0 0 1 212 0V260'
+const BAG = 'M66 246H446L420 428a36 36 0 0 1-36 32H128a36 36 0 0 1-36-32z'
+const HEM = 'M66 246H446L440 286H72z'
+const PAWN = 'M12 1.5a4.2 4.2 0 0 1 2.7 7.4c3 1.7 4.6 6.2 5.6 13.1H3.7c1-6.9 2.6-11.4 5.6-13.1A4.2 4.2 0 0 1 12 1.5z'
+const HALF = 'M12 1.5a4.2 4.2 0 0 1 2.7 7.4c3 1.7 4.6 6.2 5.6 13.1H12z'
+const PAWNS = [
+  { color: '#FF8A6B', x: 172, y: 306, turn: -12, scale: 8.8 },
+  { color: '#5FD0C5', x: 340, y: 306, turn: 12, scale: 8.8 },
+  { color: '#FFFFFF', x: 256, y: 300, turn: 0, scale: 10.4 },
 ]
 
 /** L'aperçu du lien en PNG (1200 × 630). */
@@ -36,7 +39,7 @@ export function drawPreview({ kicker, title, detail }: Card): Promise<Buffer> {
   const ctx = canvas.getContext('2d')
   ctx.fillStyle = '#35246B'
   ctx.fillRect(0, 0, WIDTH, HEIGHT)
-  drawPile(ctx, 905, 560)
+  drawLogo(ctx, 660, 62, 1)
 
   let y = MARGIN + 34
   const write = (text: string, weight: 600 | 800, size: number, color: string, maxWidth: number) => {
@@ -53,7 +56,7 @@ export function drawPreview({ kicker, title, detail }: Card): Promise<Buffer> {
   y += 2
   write(detail, 600, 38, '#D5CDF2', 560)
   y = HEIGHT - MARGIN - 6
-  write('Carton', 800, 54, '#FFC93C', 400)
+  write(NAME, 800, 54, '#FFC93C', 400)
   return canvas.encode('png')
 }
 
@@ -72,60 +75,31 @@ function wrap(ctx: SKRSContext2D, text: string, maxWidth: number): string[] {
   return lines
 }
 
-/** Les boîtes couchées, vues de trois quarts, puis un pion. */
-function drawPile(ctx: SKRSContext2D, cx: number, bottom: number) {
-  const size = 185
-  const tilt = 0.46
-  const turns = [0.1, -0.08, 0.05, -0.11]
-  let base = bottom - size * Math.SQRT2 * tilt
-  for (const [i, box] of [...PILE.entries()].reverse()) {
-    const angle = Math.PI / 4 + (turns[i] ?? 0)
-    // Coin du carré en perspective cavalière, à la hauteur voulue.
-    const corner = (u: number, v: number, up: number): Point => [
-      cx + size * (u * Math.cos(angle) - v * Math.sin(angle)),
-      base + size * (u * Math.sin(angle) + v * Math.cos(angle)) * tilt - up,
-    ]
-    const h = box.height
-    fill(ctx, box.side, [corner(-1, 1, h), corner(1, 1, h), corner(1, 1, 0), corner(-1, 1, 0)])
-    fill(ctx, box.shade, [corner(1, 1, h), corner(1, -1, h), corner(1, -1, 0), corner(1, 1, 0)])
-    fill(ctx, box.top, [corner(1, 1, h), corner(-1, 1, h), corner(-1, -1, h), corner(1, -1, h)])
-    base -= h
+/** Trois pions qui dépassent d'un sac, dans un carré de 512 posé en (x, y). */
+function drawLogo(ctx: SKRSContext2D, x: number, y: number, scale: number) {
+  const fill = (path: string, color: string, alpha = 1) => {
+    ctx.globalAlpha = alpha
+    ctx.fillStyle = color
+    ctx.fill(new Path2D(path))
+    ctx.globalAlpha = 1
   }
-  drawPawn(ctx, cx, base + 14, 128)
-}
-
-/** Le pion du logo, posé sur (x, y). Sa moitié droite est dans l'ombre. */
-function drawPawn(ctx: SKRSContext2D, x: number, y: number, height: number) {
   ctx.save()
   ctx.translate(x, y)
-  ctx.scale(height / 20.5, height / 20.5)
-  for (const [color, left] of [
-    ['#FFFFFF', -10],
-    ['#DDD6F0', 0],
-  ] as const) {
+  ctx.scale(scale, scale)
+  ctx.strokeStyle = '#FFC93C'
+  ctx.lineWidth = 28
+  ctx.stroke(new Path2D(HANDLE))
+  for (const pawn of PAWNS) {
     ctx.save()
-    ctx.beginPath()
-    ctx.rect(left, -21, 20, 22)
-    ctx.clip()
-    ctx.fillStyle = color
-    ctx.beginPath()
-    ctx.arc(0, -16.3, 4.2, 0, 2 * Math.PI)
-    ctx.fill()
-    ctx.beginPath()
-    ctx.moveTo(-2.7, -13.1)
-    ctx.quadraticCurveTo(-6.9, -10, -8.3, 0)
-    ctx.lineTo(8.3, 0)
-    ctx.quadraticCurveTo(6.9, -10, 2.7, -13.1)
-    ctx.fill()
+    ctx.translate(pawn.x, pawn.y)
+    ctx.rotate((pawn.turn * Math.PI) / 180)
+    ctx.scale(pawn.scale, pawn.scale)
+    ctx.translate(-12, -22)
+    fill(PAWN, pawn.color)
+    fill(HALF, '#1C0E3B', 0.13)
     ctx.restore()
   }
+  fill(BAG, '#FFC93C')
+  fill(HEM, '#1C0E3B', 0.24)
   ctx.restore()
-}
-
-function fill(ctx: SKRSContext2D, color: string, points: Point[]) {
-  ctx.fillStyle = color
-  ctx.beginPath()
-  for (const p of points) ctx.lineTo(...p)
-  ctx.closePath()
-  ctx.fill()
 }

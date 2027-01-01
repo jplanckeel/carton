@@ -2,6 +2,7 @@ import { LogOut, Plus, Trash2 } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
 import { useCreateGroup, useGroups, useLeave, useMe, useUpdateMe } from '@/lib/api'
+import { NAME } from '@/lib/site'
 import { plural } from '@/lib/text'
 import type { User } from '@/lib/types'
 import { Account, nextPath } from '@/ui/gate'
@@ -67,7 +68,7 @@ function Groups() {
   return (
     <section className="flex flex-col gap-3">
       <div className="flex items-center justify-between">
-        <h2 className="text-2xl font-extrabold">Mes bandes</h2>
+        <h2 className="text-section">Mes bandes</h2>
         <Round label="Créer une bande" onClick={() => setOpen(true)}>
           <Plus size={22} />
         </Round>
@@ -79,10 +80,10 @@ function Groups() {
         <Link
           key={g.id}
           to={`/g/${g.slug}`}
-          className="flex items-center gap-3 rounded-3xl bg-soft px-4.5 py-3.5 text-ink no-underline"
+          className="flex items-center gap-3 rounded-row bg-soft px-4.5 py-3.5 text-ink no-underline"
         >
           <span className="min-w-0 flex-1">
-            <strong className="block truncate text-lg">{g.name}</strong>
+            <strong className="block truncate text-strong">{g.name}</strong>
             {plural(g.members.length, 'personne', 'personnes')}
           </span>
           <span className="flex">
@@ -130,7 +131,7 @@ export function ProfilePage() {
               <Groups />
             </div>
             <section className="mt-4 flex flex-col gap-2.5">
-              <h2 className="text-2xl font-extrabold">Mon compte</h2>
+              <h2 className="text-section">Mon compte</h2>
               <p className="text-sec">{user.email}</p>
               <Secondary onClick={() => logout.mutate(undefined, { onSuccess: () => navigate('/') })}>
                 <LogOut size={20} /> Me déconnecter
@@ -139,14 +140,14 @@ export function ProfilePage() {
                 <Trash2 size={20} /> Supprimer mon compte
               </Secondary>
               <Link to="/confidentialite" className="self-center p-3 font-semibold text-primary">
-                Ce que Carton garde sur toi
+                Ce que {NAME} garde sur toi
               </Link>
             </section>
           </Page>
           <Nav />
           {confirm && (
             <Sheet title="Supprimer ton compte ?" onClose={() => setConfirm(false)}>
-              <p className="mb-4 text-lg">
+              <p className="mb-4 text-lead">
                 Ta collection, les soirées que tu organises et tes votes seront effacés tout de suite, sans retour
                 possible.
               </p>

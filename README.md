@@ -1,11 +1,11 @@
 <p>
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="brand/carton-logo-nuit.svg" />
-    <img src="brand/carton-logo.svg" alt="Carton" height="90" />
+    <source media="(prefers-color-scheme: dark)" srcset="brand/sacajou-logo-nuit.svg" />
+    <img src="brand/sacajou-logo.svg" alt="Sacajou" height="90" />
   </picture>
 </p>
 
-Carton organise les soirées jeux de société : on met ses jeux en commun, tout le monde vote, et l'app dit à quoi on joue et qui ramène quoi.
+Sacajou organise les soirées jeux de société : on met ses jeux en commun, tout le monde vote, et l'app dit à quoi on joue et qui ramène quoi.
 
 ![L'invitation, le vote, le programme et les sacs](docs/captures.jpg)
 
@@ -45,7 +45,7 @@ Pour ne plus avoir à te connecter, écris `DEV_USER=demo@carton.local` (ou ton 
 
 ## Mettre en ligne
 
-Carton est une seule image Docker et une base PostgreSQL. La marche à suivre avec Dokploy et Brevo est dans [docs/deploiement.md](docs/deploiement.md).
+Sacajou est une seule image Docker et une base PostgreSQL. La marche à suivre avec Dokploy et Brevo est dans [docs/deploiement.md](docs/deploiement.md).
 
 ## Comprendre le code
 

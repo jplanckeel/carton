@@ -1,4 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><title>Carton</title><rect width="512" height="512" rx="116" fill="#35246B"/><g transform="translate(0.0 0.0) scale(1.0)"><path d="M70 214L150 176 256 214 176 256z" fill="#E2A81C"/><path d="M442 214L362 176 256 214 336 256z" fill="#E2A81C"/>
-<g transform="translate(148 52) scale(9)"><path d="M12 1.5a4.2 4.2 0 0 1 2.7 7.4c3 1.7 4.6 6.2 5.6 13.1H3.7c1-6.9 2.6-11.4 5.6-13.1A4.2 4.2 0 0 1 12 1.5z" fill="#FFFFFF"/><path d="M12 1.5a4.2 4.2 0 0 1 2.7 7.4c3 1.7 4.6 6.2 5.6 13.1H12z" fill="#1C0E3B" opacity=".13"/></g>
-<path d="M104 250H408V430a22 22 0 0 1-22 22H126a22 22 0 0 1-22-22z" fill="#FFC93C"/><path d="M256 250H408V430a22 22 0 0 1-22 22H256z" fill="#1C0E3B" opacity=".12"/>
-<path d="M104 250L52 306H208L256 250z" fill="#FFDB7A"/><path d="M408 250L460 306H304L256 250z" fill="#F2BC2E"/></g></svg>

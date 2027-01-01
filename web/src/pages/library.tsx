@@ -42,7 +42,7 @@ function Library({ user }: { user: User }) {
     <>
       <main className="mx-auto max-w-5xl pt-[max(1.5rem,env(safe-area-inset-top))] pb-32">
         <div className="flex items-center justify-between px-5">
-          <h1 className="text-[42px] leading-none font-extrabold tracking-[-0.03em]">Nos jeux</h1>
+          <h1 className="text-display">Nos jeux</h1>
           <Link
             to="/jeux/ajouter"
             className="flex h-12 items-center gap-2 rounded-full bg-primary px-4.5 font-bold text-primary-ink no-underline"
@@ -54,7 +54,7 @@ function Library({ user }: { user: User }) {
           <Empty />
         ) : (
           <>
-            <label className="mx-5 mt-4 flex h-14 items-center gap-2.5 rounded-full bg-soft pr-2 pl-4.5 text-sec focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-[#2f6bff]">
+            <label className="mx-5 mt-4 flex h-14 items-center gap-2.5 rounded-full bg-soft pr-2 pl-4.5 text-sec focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus">
               <Search size={22} />
               <input
                 type="search"
@@ -63,7 +63,7 @@ function Library({ user }: { user: User }) {
                 onChange={(e) => set(e.target.value)}
                 placeholder="Rigolo, à 6, en 30 min"
                 aria-label="Décris le jeu que tu cherches"
-                className="h-13 min-w-0 flex-1 appearance-none border-0 bg-transparent text-lg font-semibold text-ink outline-none [&::-webkit-search-cancel-button]:hidden"
+                className="h-13 min-w-0 flex-1 appearance-none border-0 bg-transparent text-strong text-ink outline-none [&::-webkit-search-cancel-button]:hidden"
               />
               {q && (
                 <button
@@ -95,7 +95,7 @@ function Library({ user }: { user: User }) {
                           type="button"
                           aria-label={`Retirer le critère ${label}`}
                           onClick={() => show(toggleFilter(params, f))}
-                          className="flex h-11 flex-none items-center gap-1.5 rounded-[14px] bg-primary px-4 font-semibold text-primary-ink"
+                          className="flex h-11 flex-none items-center gap-1.5 rounded-thumb bg-primary px-4 font-semibold text-primary-ink"
                         >
                           {label} <X size={16} strokeWidth={2.6} />
                         </button>
@@ -116,7 +116,7 @@ function Library({ user }: { user: User }) {
             {latest && all.length > 3 && (
               <Link
                 to={`/jeux/${latest.id}`}
-                className="mx-5 mt-3.5 flex h-44 items-center overflow-hidden rounded-[30px] pl-4.5 no-underline"
+                className="mx-5 mt-3.5 flex h-44 items-center overflow-hidden rounded-choice pl-4.5 no-underline"
                 style={{ background: latest.bg, color: latest.fg }}
               >
                 <span className="min-w-0 flex-1">
@@ -131,7 +131,7 @@ function Library({ user }: { user: User }) {
               </Link>
             )}
             <div className="flex min-h-19 items-center justify-between px-5 pt-3.5 pb-2.5">
-              <span aria-live="polite" className="text-lg font-bold">
+              <span aria-live="polite" className="text-strong">
                 {found.length === 0
                   ? 'Aucun jeu ne correspond'
                   : plain
@@ -142,14 +142,14 @@ function Library({ user }: { user: User }) {
                 <button
                   type="button"
                   onClick={() => navigate(`/jeux/${found[Math.floor(Math.random() * found.length)]?.id}`)}
-                  className="token flex h-11.5 items-center gap-2 rounded-2xl bg-sun px-4 font-bold text-night"
+                  className="token flex h-11.5 items-center gap-2 rounded-thumb bg-sun px-4 font-bold text-night"
                 >
                   <Dices size={20} /> Pioche pour moi
                 </button>
               )}
             </div>
             {found.length === 0 && (
-              <p className="px-5 text-[17px] text-sec">Retire un critère, ou essaie avec moins de joueurs.</p>
+              <p className="px-5 text-body text-sec">Retire un critère, ou essaie avec moins de joueurs.</p>
             )}
             <ul className="grid grid-cols-2 gap-x-3.5 gap-y-5 px-5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
               {found.map((g) => (
@@ -178,9 +178,9 @@ function Library({ user }: { user: User }) {
 function GameCard({ game: g }: { game: OwnedGame }) {
   return (
     <li>
-      <Link to={`/jeux/${g.id}`} className="flex flex-col gap-1 text-[15px] leading-[1.3] text-ink no-underline">
-        <Cover game={g} className="mb-1.5 w-full rounded-[14px]" />
-        <span className="text-lg leading-[1.15] font-bold">{g.name}</span>
+      <Link to={`/jeux/${g.id}`} className="flex flex-col gap-1 text-detail leading-[1.3] text-ink no-underline">
+        <Cover game={g} className="mb-1.5 w-full rounded-thumb" />
+        <span className="text-strong leading-[1.15]">{g.name}</span>
         <span className="flex items-center gap-1.25 text-sec">
           <Users size={16} aria-label="Joueurs :" />{' '}
           {g.minPlayers === g.maxPlayers ? g.minPlayers : `${g.minPlayers} à ${g.maxPlayers}`}
@@ -195,8 +195,10 @@ function GameCard({ game: g }: { game: OwnedGame }) {
 function Empty() {
   return (
     <div className="mx-auto flex max-w-md flex-col gap-4 px-5 pt-8">
-      <p className="text-2xl leading-tight font-extrabold">Ton étagère est vide ici</p>
-      <p className="text-lg text-sec">Ajoute tes jeux une fois. Ils seront proposés à toutes les soirées où tu vas.</p>
+      <p className="text-section">Ton étagère est vide ici</p>
+      <p className="text-lead text-sec">
+        Ajoute tes jeux une fois. Ils seront proposés à toutes les soirées où tu vas.
+      </p>
       <PrimaryLink to="/jeux/ajouter">Ajouter mon premier jeu</PrimaryLink>
       <SecondaryLink to="/profil">Partager avec des amis</SecondaryLink>
     </div>
