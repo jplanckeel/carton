@@ -289,11 +289,13 @@ function Card({ evening, game, next, at, total, onVote, onUndo }: CardProps) {
 
 function Rules({ game, onMore, hidden }: { game: Game; onMore: () => void; hidden: boolean }) {
   return (
-    <div className="flex flex-1 flex-col justify-between gap-2 overflow-hidden px-4.5 py-4" inert={hidden}>
+    <div className="flex flex-1 flex-col justify-between gap-2 overflow-hidden px-[5cqmin] py-4" inert={hidden}>
       {game.steps.length > 0 ? (
-        <ol className="m-0 flex list-decimal flex-col gap-2.5 pl-5.5 text-lg leading-[1.24] font-semibold">
+        <ol className="m-0 flex list-decimal flex-col gap-[3cqmin] pl-5.5 text-[clamp(14px,7cqmin,18px)] leading-[1.24] font-semibold">
           {game.steps.slice(0, 3).map((s) => (
-            <li key={s}>{s}</li>
+            <li key={s}>
+              <span className="line-clamp-3">{s}</span>
+            </li>
           ))}
         </ol>
       ) : (

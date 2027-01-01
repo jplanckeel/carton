@@ -23,8 +23,18 @@ const gameBody = z.strictObject({
   barcode: z.string().default(''),
 })
 
+const textBody = z.strictObject({ pitch: z.string().default(''), steps: z.array(z.string()).default([]) })
+
+function checkText({ pitch, steps }: z.output<typeof textBody>) {
+  const text = { pitch: pitch.trim(), steps: steps.map((s) => s.trim()).filter(Boolean) }
+  if (text.steps.length > 6) throw bad('Six étapes au plus.')
+  checkLength(text.pitch, 200, 'L’accroche')
+  checkLength(text.steps.join(''), 800, 'La règle')
+  return text
+}
+
 function checkGame(input: z.output<typeof gameBody>): Omit<Game, 'id' | keyof Paint> {
-  const g = { ...input, name: tidy(input.name), pitch: input.pitch.trim() }
+  const g = { ...input, name: tidy(input.name), ...checkText(input) }
   const { kind, weight } = g
   if (!g.name) throw bad('Il manque le nom du jeu.')
   if (g.minPlayers < 1 || g.maxPlayers < g.minPlayers || g.maxPlayers > 99) throw bad('Vérifie le nombre de joueurs.')
@@ -36,10 +46,8 @@ function checkGame(input: z.output<typeof gameBody>): Omit<Game, 'id' | keyof Pa
   const tags = TAGS.filter((t) => g.tags.includes(t))
   if (tags.length !== g.tags.length || tags.length > MAX_TAGS) throw bad(`Choisis ${MAX_TAGS} mots-clés au plus.`)
   if (g.barcode && !/^\d{8,14}$/.test(g.barcode)) throw bad('Ce code-barres n’est pas valide.')
-  if (g.steps.length > 6 || g.bestPlayers.length > 20) throw bad('La fiche est trop longue.')
+  if (g.bestPlayers.length > 20) throw bad('La fiche est trop longue.')
   checkLength(g.name, 80, 'Le nom')
-  checkLength(g.pitch, 200, 'L’accroche')
-  checkLength(g.steps.join(''), 800, 'La règle')
   return { ...g, kind, weight, tags, contents: [], imageUrl: '' }
 }
 
@@ -99,6 +107,13 @@ export function gameRoutes(s: Services) {
     const user = await getUser(c, s)
     const game = await games.visibleGame(db, user.id, c.req.param('id'))
     await games.addToCollection(db, user.id, game.id)
+    return c.body(null, 204)
+  })
+
+  app.put('/collection/:id/text', async (c) => {
+    const user = await getUser(c, s)
+    const { pitch, steps } = checkText(await readBody(c, textBody))
+    await games.describeGame(db, user.id, c.req.param('id'), pitch, steps)
     return c.body(null, 204)
   })
 

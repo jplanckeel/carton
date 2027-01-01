@@ -8,6 +8,7 @@ import {
   History,
   House,
   MonitorPlay,
+  PencilLine,
   Rotate3d,
   ShoppingBag,
   Star,
@@ -15,16 +16,17 @@ import {
   Users,
   X,
 } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { type FormEvent, type ReactNode, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
-import { useLibrary, useOwnGame } from '@/lib/api'
+import { useDescribeGame, useLibrary, useOwnGame } from '@/lib/api'
 import { dayText } from '@/lib/dates'
 import { flavors, list, minutes, plural, range, rulesVideo, weightLabel } from '@/lib/text'
 import type { Evening, Game, OwnedGame, User } from '@/lib/types'
 import { Box, useSpin } from '@/ui/box'
 import { Account } from '@/ui/gate'
-import { Loading, Primary, Problem, Round, Secondary, SecondaryLink, useToast } from '@/ui/kit'
+import { Field, Loading, Primary, Problem, Round, Secondary, SecondaryLink, Sheet, useToast } from '@/ui/kit'
 import { Pawn } from '@/ui/pawn'
+import { RulesField, toSteps } from '@/ui/rules-field'
 import { personOf } from './evening'
 
 /** La fiche ouverte depuis la ludothèque. */
@@ -38,6 +40,7 @@ function LibraryGame({ user }: { user: User }) {
   const library = useLibrary()
   const own = useOwnGame()
   const toast = useToast()
+  const [writing, setWriting] = useState(false)
   if (library.isPending) return <Loading />
   const game = library.data?.find((g) => g.id === id)
   if (!game)
@@ -66,10 +69,17 @@ function LibraryGame({ user }: { user: User }) {
         icon={<ArrowLeft size={22} />}
         label="Retour à la ludothèque"
       >
+        {game.mine && (
+          <Secondary onClick={() => setWriting(true)}>
+            <PencilLine size={20} />
+            {game.pitch || game.steps.length ? 'Modifier l’accroche et les règles' : 'Écrire l’accroche et les règles'}
+          </Secondary>
+        )}
         <Fact icon={<House size={22} />}>
           {game.mine ? (others.length ? `Chez toi, et chez ${list(others)}.` : 'Chez toi.') : `Chez ${list(others)}.`}
         </Fact>
       </Details>
+      {writing && <DescribeSheet game={game} onClose={() => setWriting(false)} />}
       <div className="sticky bottom-0 border-t border-line bg-bg px-5 pt-3 pb-[max(1.1rem,env(safe-area-inset-bottom))]">
         <div className="mx-auto max-w-lg">
           {game.mine ? (
@@ -84,6 +94,42 @@ function LibraryGame({ user }: { user: User }) {
         </div>
       </div>
     </main>
+  )
+}
+
+/** Le jeu raconté par la personne qui l'a : c'est ce que liront ses amis au moment de voter. */
+function DescribeSheet({ game, onClose }: { game: OwnedGame; onClose: () => void }) {
+  const [pitch, setPitch] = useState(game.pitch)
+  const [rules, setRules] = useState(game.steps.join('\n'))
+  const describe = useDescribeGame()
+  const toast = useToast()
+  const submit = (e: FormEvent) => {
+    e.preventDefault()
+    describe.mutate(
+      { id: game.id, pitch, steps: toSteps(rules) },
+      {
+        onSuccess: () => {
+          toast('C’est noté, tes amis le liront en votant')
+          onClose()
+        },
+      },
+    )
+  }
+  return (
+    <Sheet title={`Raconte ${game.name}`} onClose={onClose}>
+      <form onSubmit={submit} className="flex flex-col gap-3.5">
+        <Field label="En une phrase" value={pitch} onChange={(e) => setPitch(e.target.value)} maxLength={200} />
+        <RulesField value={rules} onChange={setRules} />
+        {describe.error && (
+          <p role="alert" className="font-semibold">
+            {describe.error.message}
+          </p>
+        )}
+        <Primary type="submit" disabled={describe.isPending}>
+          Enregistrer
+        </Primary>
+      </form>
+    </Sheet>
   )
 }
 
@@ -203,8 +249,8 @@ function Details({ game: g, onBack, icon, label, children }: DetailsProps) {
             back={
               <div className="flex flex-1 flex-col justify-between overflow-hidden p-4.5" aria-hidden={!spin.turned}>
                 <div>
-                  <p className="text-[27px] leading-none font-extrabold">Dans la boîte</p>
-                  <p className="mt-3 text-lg leading-[1.3] font-semibold whitespace-pre-line">
+                  <p className="text-[min(27px,11cqmin)] leading-none font-extrabold">Dans la boîte</p>
+                  <p className="mt-3 text-[min(18px,7.4cqmin)] leading-[1.3] font-semibold whitespace-pre-line">
                     {g.contents.length ? g.contents.slice(0, 5).join('\n') : 'De quoi passer une bonne soirée.'}
                   </p>
                 </div>

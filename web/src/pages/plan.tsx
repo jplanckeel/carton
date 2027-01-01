@@ -239,7 +239,7 @@ function BagCard({
       {games.map((g, i) => (
         <div
           key={g.id}
-          className="absolute shadow-[0_6px_14px_rgb(20_8_40/0.28)]"
+          className="absolute drop-shadow-[0_6px_8px_rgb(20_8_40/0.28)]"
           style={{
             left: many ? 3 + i * 40 : 6,
             top: Math.round(height - 154 - size * 0.84 + (many ? i * 18 : 0)),
