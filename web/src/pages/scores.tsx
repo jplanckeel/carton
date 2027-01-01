@@ -1,5 +1,6 @@
 import { ArrowLeft, Check, Printer } from 'lucide-react'
 import { type ReactNode, useEffect, useState } from 'react'
+import { Navigate } from 'react-router'
 import { day } from '@/lib/dates'
 import { chunks } from '@/lib/text'
 import type { Evening, Game, Person } from '@/lib/types'
@@ -31,6 +32,9 @@ export function ScoresPage() {
       document.title = before
     }
   }, [title])
+
+  // Comme le programme : tant que la date se vote, on ne sait pas encore qui vient.
+  if (evening.dates) return <Navigate to={`/s/${evening.slug}`} replace />
 
   const games = (evening.plan?.slots ?? []).map((s) => gameOf(evening, s.gameId)).filter((g) => g !== undefined)
   const people = evening.participants.filter((p) => p.answer !== 'no')
