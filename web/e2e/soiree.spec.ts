@@ -129,6 +129,22 @@ test('une soirée du début à la fin', async ({ browser }) => {
   await host.getByRole('button', { name: /^Lea ne vient pas/ }).click()
   await expect(host.getByText(/Avec Lea/)).toBeVisible()
 
+  // Les fiches de score : une par jeu, avec le nom de ceux qui viennent.
+  await host.goto(`${link}/programme`)
+  await host.getByRole('link', { name: 'Imprimer les fiches de score' }).click()
+  const sheets = host.getByRole('article')
+  await expect(sheets).toHaveCount(3)
+  await expect(sheets.first().getByRole('columnheader', { name: 'Tom' })).toBeVisible()
+  await host.getByRole('button', { name: 'Tom' }).click()
+  await host.getByRole('button', { name: 'Songes' }).click()
+  await expect(sheets).toHaveCount(2)
+  await expect(sheets.first().getByRole('columnheader', { name: 'Tom' })).toHaveCount(0)
+  await host.evaluate(() => {
+    window.print = () => document.body.setAttribute('data-printed', document.title)
+  })
+  await host.getByRole('button', { name: 'Imprimer' }).click()
+  await expect(host.locator('body')).toHaveAttribute('data-printed', /^Fiches de score, /)
+
   // Le soir même : l'hôte avance la date pour le test.
   const now = Date.now()
   const slug = link.split('/s/')[1]

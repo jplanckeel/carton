@@ -1,5 +1,6 @@
 import { setTimeout as wait } from 'node:timers/promises'
 import type { Bgg } from '../bgg.ts'
+import { scoreLines } from '../domain/scores.ts'
 import type { Game, OwnedGame } from '../types.ts'
 import { change, type Db, first, many, one, type Queryable, transaction } from './db.ts'
 
@@ -10,19 +11,21 @@ export const GAME = `g.id, g.bgg_id AS "bggId", g.barcode, g.name, g.pitch, g.ki
   g.tags, g.bgg_average AS "bggAverage", g.bgg_voters AS "bggVoters",
   g.image_url AS "imageUrl", g.bg, g.fg, g.spine, g.spine_fg AS "spineFg"`
 
-export type GameRow = Omit<Game, 'bggId' | 'rating'> & {
+export type GameRow = Omit<Game, 'bggId' | 'rating' | 'scoreLines'> & {
   bggId: number | null
   bggAverage: number | null
   bggVoters: number | null
 }
 
-/** Enlève de la fiche ce qui est vide et facultatif. */
+/** Enlève de la fiche ce qui est vide et facultatif, et ajoute ses lignes de score. */
 export function toGame({ bggId, barcode, bggAverage, bggVoters, ...game }: GameRow): Game {
+  const lines = scoreLines(game.name)
   return {
     ...game,
     ...(bggId !== null && { bggId }),
     ...(barcode && { barcode }),
     ...(bggAverage && bggVoters && { rating: { average: bggAverage, voters: bggVoters } }),
+    ...(lines && { scoreLines: lines }),
   }
 }
 

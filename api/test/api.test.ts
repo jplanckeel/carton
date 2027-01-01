@@ -388,6 +388,16 @@ test('la fiche aide à choisir : mots-clés et parties déjà jouées', async ()
   expect(v.played).toEqual({})
 })
 
+test('un jeu connu arrive avec les lignes de sa fiche de score', async () => {
+  const host = new Phone()
+  await host.login('hote@example.fr', 'Jérémy')
+  await host.addGame('7 wonders', 'strategie', 2, 7, 30)
+  await host.addGame('Renard', 'ambiance', 2, 8, 20)
+  const v = await host.json<Evening>('POST', '/api/events', night(), 201)
+  expect(v.games.find((g) => g.name === '7 wonders')?.scoreLines).toContain('Guildes')
+  expect(v.games.find((g) => g.name === 'Renard')).not.toHaveProperty('scoreLines')
+})
+
 test('un propriétaire raconte son jeu, et ses invités le lisent', async () => {
   const [host, lea, tom] = [new Phone(), new Phone(), new Phone()]
   await host.login('hote@example.fr', 'Jérémy')
