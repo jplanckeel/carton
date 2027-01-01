@@ -216,6 +216,39 @@ test('plusieurs dates : les invités votent, l’hôte choisit', async ({ browse
   await expect(tom.getByText('12 rue des Lilas')).toBeVisible()
 })
 
+test('un invité sans compte apporte un jeu', async ({ browser }) => {
+  const host = await phone(browser)
+  const tom = await phone(browser)
+  await signUp(host, 'Nora')
+  await host.goto('/soirees/nouvelle')
+  await host.getByRole('button', { name: 'Créer et inviter' }).click()
+  const whatsapp = await host.getByRole('link', { name: 'Envoyer sur WhatsApp' }).getAttribute('href')
+  const link = new URL(whatsapp ?? '').searchParams.get('text')?.split('\n').at(-1) ?? ''
+
+  await tom.goto(link)
+  await tom.getByRole('button', { name: 'Je viens' }).click()
+  await tom.getByLabel('Ton prénom').fill('Tom')
+  await tom.getByRole('button', { name: 'Je viens', exact: true }).click()
+  await tom.getByRole('button', { name: 'Voir la soirée' }).click()
+  await tom.getByRole('link', { name: 'J’apporte aussi' }).click()
+  await tom.getByLabel('Chercher un jeu par son nom').fill('Skyjo')
+  await tom.getByRole('button', { name: 'Créer la fiche de « Skyjo »' }).click()
+  await tom.getByRole('button', { name: 'Proposer ce jeu' }).click()
+  await expect(tom.getByText('Skyjo est proposé')).toBeVisible()
+  await expect(tom.getByRole('button', { name: 'Ne plus proposer Skyjo' })).toBeVisible()
+  await tom.getByRole('link', { name: 'Voir la soirée' }).click()
+  await expect(tom.getByText('Tu proposes Skyjo')).toBeVisible()
+
+  await host.goto(`${link}/sacs`)
+  await expect(host.getByText('Un seul sac suffit')).toBeVisible()
+  await expect(host.getByAltText('Skyjo').or(host.getByLabel('Skyjo')).first()).toBeVisible()
+
+  // Il change d'avis : le jeu quitte la soirée.
+  await tom.getByRole('link', { name: 'J’apporte aussi' }).click()
+  await tom.getByRole('button', { name: 'Ne plus proposer Skyjo' }).click()
+  await expect(tom.getByText('Propose tes jeux')).toBeVisible()
+})
+
 test('un lien inconnu et une page inconnue', async ({ page }) => {
   await page.goto('/s/nimportequoi')
   await expect(page.getByText('Cette soirée n’existe pas ou plus.')).toBeVisible()

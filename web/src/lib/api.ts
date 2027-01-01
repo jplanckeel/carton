@@ -94,23 +94,30 @@ export const useAlternatives = (slug: string, replace: string | null) =>
     staleTime: 0,
   })
 
-export const useGameSearch = (q: string, barcode = '') =>
+/**
+ * Où ranger un jeu : dans la collection du compte ou, pour un invité, dans la
+ * soirée. L'API offre les mêmes chemins des deux côtés.
+ */
+const shelf = (slug?: string) => (slug ? `/events/${slug}` : '')
+
+export const useGameSearch = (q: string, slug?: string) =>
   useQuery({
-    queryKey: ['games', q, barcode],
-    queryFn: () => get<Game[]>(`/games?${new URLSearchParams({ q, barcode })}`),
-    enabled: q.length > 1 || barcode !== '',
+    queryKey: ['games', q, slug],
+    queryFn: () => get<Game[]>(`${shelf(slug)}/games?${new URLSearchParams({ q })}`),
+    enabled: q.length > 1,
   })
 
-export const useBggSearch = (q: string, enabled: boolean) =>
+export const useBggSearch = (q: string, enabled: boolean, slug?: string) =>
   useQuery({
     queryKey: ['bgg', q],
-    queryFn: () => get<BggHit[]>(`/bgg/search?${new URLSearchParams({ q })}`),
+    queryFn: () => get<BggHit[]>(`${shelf(slug)}/bgg/search?${new URLSearchParams({ q })}`),
     enabled: enabled && q.length > 2,
     staleTime: Infinity,
     retry: false,
   })
 
-export const findBarcode = (code: string) => get<Game[]>(`/games?${new URLSearchParams({ barcode: code })}`)
+export const findBarcode = (code: string, slug?: string) =>
+  get<Game[]>(`${shelf(slug)}/games?${new URLSearchParams({ barcode: code })}`)
 
 // ---- Écriture
 
@@ -158,16 +165,20 @@ export function useUpdateMe() {
   })
 }
 
-export const useCreateGame = () =>
-  useAction((input: GameInput) => call<Game>('POST', '/games', input), [['library'], ['evening']])
+/** Ce qui change quand une boîte entre ou sort. */
+const SHELVES = [['library'], ['evening'], ['evenings']]
 
-export const useImportGame = () =>
-  useAction((bggId: number) => call<Game>('POST', '/bgg/import', { bggId }), [['library'], ['evening']])
+export const useCreateGame = (slug?: string) =>
+  useAction((input: GameInput) => call<Game>('POST', `${shelf(slug)}/games`, input), SHELVES)
 
-export const useOwnGame = () =>
+export const useImportGame = (slug?: string) =>
+  useAction((bggId: number) => call<Game>('POST', `${shelf(slug)}/bgg/import`, { bggId }), SHELVES)
+
+export const useOwnGame = (slug?: string) =>
   useAction(
-    ({ id, own }: { id: string; own: boolean }) => call<void>(own ? 'PUT' : 'DELETE', `/collection/${id}`),
-    [['library'], ['evening'], ['evenings']],
+    ({ id, own }: { id: string; own: boolean }) =>
+      call<void>(own ? 'PUT' : 'DELETE', `${shelf(slug)}/collection/${id}`),
+    SHELVES,
   )
 
 export const useDescribeGame = () =>

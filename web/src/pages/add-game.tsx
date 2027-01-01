@@ -1,5 +1,5 @@
 import { ArrowLeft, Check, PencilLine, ScanBarcode, Search } from 'lucide-react'
-import { type FormEvent, useDeferredValue, useEffect, useState } from 'react'
+import { createContext, type FormEvent, type ReactNode, use, useDeferredValue, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
 import {
   findBarcode,
@@ -31,10 +31,57 @@ function useSettled(value: string, ms: number) {
   return settled
 }
 
-type Mode = 'search' | 'scan' | 'form'
+/** Là où va le jeu : la collection d'un compte, ou la soirée d'un invité. */
+export interface Shelf {
+  /** La soirée, pour un invité. */
+  slug?: string
+  has: (gameId: string) => boolean
+  words: {
+    title: string
+    add: string
+    added: (name: string) => string
+    already: string
+    submit: string
+    unknown: string
+  }
+}
+
+const COLLECTION: Shelf['words'] = {
+  title: 'Ajouter des jeux',
+  add: 'Je l’ai',
+  added: (name) => `${name} est dans ta collection`,
+  already: 'Tu l’as',
+  submit: 'Ajouter à ma collection',
+  unknown: 'Personne n’a encore ajouté ce jeu. Remplis sa fiche une fois, le code-barres suffira ensuite aux autres.',
+}
+
+const ShelfContext = createContext<Shelf>({ has: () => false, words: COLLECTION })
 
 export function AddGamePage() {
+  return <Account>{() => <AddToCollection />}</Account>
+}
+
+function AddToCollection() {
   const navigate = useNavigate()
+  const library = useLibrary()
+  const has = (id: string) => library.data?.some((g) => g.id === id && g.mine) ?? false
+  return <AddGames shelf={{ has, words: COLLECTION }} onBack={() => navigate('/jeux')} />
+}
+
+type Mode = 'search' | 'scan' | 'form'
+
+/** Chercher, scanner ou décrire un jeu. Le contenu passé en plus entoure la recherche. */
+export function AddGames({
+  shelf,
+  onBack,
+  before,
+  after,
+}: {
+  shelf: Shelf
+  onBack: () => void
+  before?: ReactNode
+  after?: ReactNode
+}) {
   const [mode, setMode] = useState<Mode>('search')
   const [draft, setDraft] = useState({ name: '', barcode: '' })
   const fill = (d: { name?: string; barcode?: string }) => {
@@ -42,30 +89,33 @@ export function AddGamePage() {
     setMode('form')
   }
   return (
-    <Account>
-      {() => (
-        <Page
-          title={mode === 'form' ? 'La fiche du jeu' : 'Ajouter des jeux'}
-          back={
-            <Round label="Retour" onClick={() => (mode === 'search' ? navigate('/jeux') : setMode('search'))}>
-              <ArrowLeft size={22} />
-            </Round>
-          }
-        >
-          {mode === 'search' && <Find onScan={() => setMode('scan')} onCreate={(name) => fill({ name })} />}
-          {mode === 'scan' && <Scan onCreate={(barcode) => fill({ barcode })} />}
-          {mode === 'form' && <GameForm {...draft} onDone={() => setMode('search')} />}
-        </Page>
-      )}
-    </Account>
+    <ShelfContext value={shelf}>
+      <Page
+        title={mode === 'form' ? 'La fiche du jeu' : shelf.words.title}
+        back={
+          <Round label="Retour" onClick={() => (mode === 'search' ? onBack() : setMode('search'))}>
+            <ArrowLeft size={22} />
+          </Round>
+        }
+      >
+        {mode === 'search' && (
+          <>
+            {before}
+            <Find onScan={() => setMode('scan')} onCreate={(name) => fill({ name })} />
+            {after}
+          </>
+        )}
+        {mode === 'scan' && <Scan onCreate={(barcode) => fill({ barcode })} />}
+        {mode === 'form' && <GameForm {...draft} onDone={() => setMode('search')} />}
+      </Page>
+    </ShelfContext>
   )
 }
 
 function Result({ game }: { game: Game }) {
-  const library = useLibrary()
-  const own = useOwnGame()
+  const { slug, has, words } = use(ShelfContext)
+  const own = useOwnGame(slug)
   const toast = useToast()
-  const mine = library.data?.some((g) => g.id === game.id && g.mine)
   return (
     <li className="flex items-center gap-3.25 rounded-[22px] bg-soft p-2 pr-3">
       <Cover game={game} className="size-16 flex-none rounded-[14px]" />
@@ -73,9 +123,9 @@ function Result({ game }: { game: Game }) {
         <strong className="block text-lg leading-[1.15]">{game.name}</strong>
         {range(game.minPlayers, game.maxPlayers)}, {minutes(game.duration)}
       </span>
-      {mine ? (
+      {has(game.id) ? (
         <span className="flex items-center gap-1 font-bold">
-          <Check size={20} strokeWidth={2.6} /> Tu l’as
+          <Check size={20} strokeWidth={2.6} /> {words.already}
         </span>
       ) : (
         <button
@@ -84,12 +134,12 @@ function Result({ game }: { game: Game }) {
           onClick={() =>
             own.mutate(
               { id: game.id, own: true },
-              { onSuccess: () => toast(`${game.name} est dans ta collection`), onError: (e) => toast(e.message) },
+              { onSuccess: () => toast(words.added(game.name)), onError: (e) => toast(e.message) },
             )
           }
           className="token h-11 rounded-2xl bg-sun px-4 font-bold text-night"
         >
-          Je l’ai
+          {words.add}
         </button>
       )}
     </li>
@@ -97,13 +147,14 @@ function Result({ game }: { game: Game }) {
 }
 
 function Find({ onScan, onCreate }: { onScan: () => void; onCreate: (name: string) => void }) {
+  const { slug, words } = use(ShelfContext)
   const [q, setQ] = useState('')
   const query = useSettled(q.trim(), 350)
   const bggQuery = useSettled(q.trim(), 900) // BoardGameGeek demande d'espacer les recherches
   const config = useConfig()
-  const local = useGameSearch(useDeferredValue(query))
-  const bgg = useBggSearch(bggQuery, config.data?.bgg ?? false)
-  const add = useImportGame()
+  const local = useGameSearch(useDeferredValue(query), slug)
+  const bgg = useBggSearch(bggQuery, config.data?.bgg ?? false, slug)
+  const add = useImportGame(slug)
   const toast = useToast()
   const known = new Set(local.data?.map((g) => g.bggId).filter(Boolean))
   const hits = bgg.data?.filter((h) => !known.has(h.bggId)).slice(0, 12) ?? []
@@ -152,13 +203,13 @@ function Find({ onScan, onCreate }: { onScan: () => void; onCreate: (name: strin
                       disabled={add.isPending}
                       onClick={() =>
                         add.mutate(h.bggId, {
-                          onSuccess: (g) => toast(`${g.name} est dans ta collection`),
+                          onSuccess: (g) => toast(words.added(g.name)),
                           onError: (e) => toast(e.message),
                         })
                       }
                       className="token h-11 rounded-2xl bg-sun px-4 font-bold text-night disabled:opacity-60"
                     >
-                      Je l’ai
+                      {words.add}
                     </button>
                   </li>
                 ))}
@@ -183,6 +234,7 @@ function Find({ onScan, onCreate }: { onScan: () => void; onCreate: (name: strin
 }
 
 function Scan({ onCreate }: { onCreate: (barcode: string) => void }) {
+  const { slug, words } = use(ShelfContext)
   const [code, setCode] = useState('')
   const [found, setFound] = useState<Game[] | null>(null)
   const [error, setError] = useState('')
@@ -190,7 +242,7 @@ function Scan({ onCreate }: { onCreate: (barcode: string) => void }) {
     setCode(value)
     setError('')
     try {
-      setFound(await findBarcode(value))
+      setFound(await findBarcode(value, slug))
     } catch (e) {
       setError(e instanceof Error ? e.message : '')
     }
@@ -210,9 +262,7 @@ function Scan({ onCreate }: { onCreate: (barcode: string) => void }) {
           </ul>
         ) : (
           <>
-            <p className="text-lg">
-              Personne n’a encore ajouté ce jeu. Remplis sa fiche une fois, le code-barres suffira ensuite aux autres.
-            </p>
+            <p className="text-lg">{words.unknown}</p>
             <Primary onClick={() => onCreate(code)}>Remplir la fiche</Primary>
           </>
         )}
@@ -320,7 +370,8 @@ function GameForm({ name: first, barcode, onDone }: { name: string; barcode: str
     barcode,
   })
   const [rules, setRules] = useState('')
-  const create = useCreateGame()
+  const { slug, words } = use(ShelfContext)
+  const create = useCreateGame(slug)
   const toast = useToast()
   const set = (more: Partial<GameInput>) => setInput((i) => ({ ...i, ...more }))
   const toggle = (tag: Tag) =>
@@ -343,7 +394,7 @@ function GameForm({ name: first, barcode, onDone }: { name: string; barcode: str
       { ...input, steps: toSteps(rules) },
       {
         onSuccess: (g) => {
-          toast(`${g.name} est dans ta collection`)
+          toast(words.added(g.name))
           onDone()
         },
       },
@@ -435,7 +486,7 @@ function GameForm({ name: first, barcode, onDone }: { name: string; barcode: str
         </p>
       )}
       <Primary type="submit" disabled={create.isPending}>
-        Ajouter à ma collection
+        {words.submit}
       </Primary>
     </form>
   )

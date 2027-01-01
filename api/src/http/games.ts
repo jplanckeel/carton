@@ -7,7 +7,7 @@ import { checkLength, getUser, isOneOf, limit, readBody, type Services, tidy } f
 import { bad } from './errors.ts'
 import { DAY, MINUTE } from './limit.ts'
 
-const gameBody = z.strictObject({
+export const gameBody = z.strictObject({
   name: z.string().default(''),
   pitch: z.string().default(''),
   kind: z.string().default(''),
@@ -23,6 +23,8 @@ const gameBody = z.strictObject({
   barcode: z.string().default(''),
 })
 
+export const importBody = z.strictObject({ bggId: z.int32().positive() })
+
 const textBody = z.strictObject({ pitch: z.string().default(''), steps: z.array(z.string()).default([]) })
 
 function checkText({ pitch, steps }: z.output<typeof textBody>) {
@@ -33,7 +35,7 @@ function checkText({ pitch, steps }: z.output<typeof textBody>) {
   return text
 }
 
-function checkGame(input: z.output<typeof gameBody>): Omit<Game, 'id' | keyof Paint> {
+export function checkGame(input: z.output<typeof gameBody>): Omit<Game, 'id' | keyof Paint> {
   const g = { ...input, name: tidy(input.name), ...checkText(input) }
   const { kind, weight } = g
   if (!g.name) throw bad('Il manque le nom du jeu.')
@@ -84,10 +86,7 @@ export function gameRoutes(s: Services) {
 
   app.get('/games', async (c) => {
     const user = await getUser(c, s)
-    const q = c.req.query('q')?.trim() ?? ''
-    const barcode = c.req.query('barcode')?.trim() ?? ''
-    if (barcode) return c.json(await games.gamesByBarcode(db, user.id, barcode))
-    return c.json(q.length < 2 ? [] : await games.searchGames(db, user.id, q))
+    return c.json(await games.findGames(db, { user: user.id }, c.req.query('q'), c.req.query('barcode')))
   })
 
   app.post('/games', async (c) => {
@@ -100,12 +99,12 @@ export function gameRoutes(s: Services) {
 
   app.get('/games/:id', async (c) => {
     const user = await getUser(c, s)
-    return c.json(await games.visibleGame(db, user.id, c.req.param('id')))
+    return c.json(await games.visibleGame(db, { user: user.id }, c.req.param('id')))
   })
 
   app.put('/collection/:id', async (c) => {
     const user = await getUser(c, s)
-    const game = await games.visibleGame(db, user.id, c.req.param('id'))
+    const game = await games.visibleGame(db, { user: user.id }, c.req.param('id'))
     await games.addToCollection(db, user.id, game.id)
     return c.body(null, 204)
   })
@@ -133,7 +132,7 @@ export function gameRoutes(s: Services) {
 
   app.post('/bgg/import', async (c) => {
     const user = await getUser(c, s)
-    const { bggId } = await readBody(c, z.strictObject({ bggId: z.int32().positive() }))
+    const { bggId } = await readBody(c, importBody)
     const known = await games.gameByBgg(db, bggId)
     if (known) {
       await games.addToCollection(db, user.id, known.id)

@@ -93,6 +93,8 @@ export interface Person {
 
 export interface Me extends Person {
   moods: Kind[]
+  /** Les jeux qu'elle apporte sans avoir de compte. Vide avec un compte : sa collection suffit. */
+  brings: string[]
   votes: Record<string, Vote>
   /** Date proposée -> 0 : non, 1 : peut-être, 2 : oui. */
   dates: Record<string, Vote>

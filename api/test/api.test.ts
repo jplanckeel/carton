@@ -397,6 +397,77 @@ test('un propriétaire raconte son jeu, et ses invités le lisent', async () => 
   expect(await host.json<OwnedGame[]>('GET', '/api/library')).toMatchObject([{ pitch: '', steps: [] }])
 })
 
+test('un invité sans compte apporte ses jeux', async () => {
+  const [host, tom, stranger] = [new Phone(), new Phone(), new Phone()]
+  await host.login('hote@example.fr', 'Jérémy')
+  const babel = await host.addGame('Babel', 'strategie', 2, 6, 40)
+  const { slug } = await host.json<Evening>('POST', '/api/events', night(), 201)
+  const path = `/api/events/${slug}`
+  const common = { kind: 'ambiance', weight: 'facile', minPlayers: 2, maxPlayers: 8 }
+  const sheet = (name: string, duration = 30) => ({ ...common, name, duration })
+
+  // Il faut venir, et l'hôte a déjà une collection.
+  await tom.text('POST', `${path}/games`, sheet('Skyjo'), 403)
+  await tom.text('GET', `${path}/games?q=babel`, undefined, 403)
+  await host.text('POST', `${path}/games`, sheet('Skyjo'), 400)
+
+  await tom.json('POST', `${path}/rsvp`, coming('Tom'))
+  const skyjo = await tom.json<Game>('POST', `${path}/games`, sheet('Skyjo'), 201)
+  const long = await tom.json<Game>('POST', `${path}/games`, sheet('Trop long', 300), 201)
+  let v = await tom.json<Evening>('GET', path)
+  const me = v.me?.id ?? ''
+  expect(v.me?.brings).toEqual([skyjo.id, long.id])
+  expect(v.games.map((g) => g.name)).toContain('Trop long')
+  expect(v.candidates).toContain(skyjo.id)
+  expect(v.candidates).not.toContain(long.id)
+
+  // Tout le monde vote pour ses jeux, et il les porte.
+  v = await host.json('PUT', `${path}/votes`, { votes: { [skyjo.id]: 2 } })
+  expect(v.owners[skyjo.id]).toEqual([me])
+  expect(v.me?.brings).toEqual([])
+  expect(v.plan?.bags).toEqual([{ participantId: me, gameIds: [skyjo.id] }])
+
+  // Il retrouve un jeu de la soirée, le possède aussi, puis se ravise.
+  expect(await tom.json<Game[]>('GET', `${path}/games?q=bab`)).toMatchObject([{ id: babel.id }])
+  await tom.text('PUT', `${path}/collection/${babel.id}`, undefined, 204)
+  expect((await tom.json<Evening>('GET', path)).owners[babel.id]).toHaveLength(2)
+  await tom.text('DELETE', `${path}/collection/${babel.id}`, undefined, 204)
+  await tom.text('DELETE', `${path}/collection/${babel.id}`, undefined, 404)
+
+  // Sa fiche ne sort pas de la soirée.
+  expect(await host.json('GET', '/api/games?q=skyjo')).toEqual([])
+  const other = await host.json<Evening>('POST', '/api/events', night(), 201)
+  await stranger.json('POST', `/api/events/${other.slug}/rsvp`, coming('Zoé'))
+  expect(await stranger.json('GET', `/api/events/${other.slug}/games?q=skyjo`)).toEqual([])
+  await stranger.text('PUT', `/api/events/${other.slug}/collection/${skyjo.id}`, undefined, 404)
+
+  // S'il ne vient plus, ses jeux partent avec lui.
+  await host.json('PATCH', `${path}/participants/${me}`, { answer: 'no' })
+  expect((await host.json<Evening>('GET', path)).candidates).not.toContain(skyjo.id)
+  await host.json('PATCH', `${path}/participants/${me}`, { answer: 'yes' })
+
+  // Avec un compte, ils rejoignent sa collection et survivent à la soirée.
+  await tom.login('tom@example.fr', 'Tom')
+  v = await tom.json('GET', path)
+  expect(v.me).toMatchObject({ account: true, brings: [] })
+  expect(v.owners[skyjo.id]).toEqual([me])
+  await host.text('DELETE', path, undefined, 204)
+  const mine = await tom.json<OwnedGame[]>('GET', '/api/library')
+  expect(mine.map((g) => g.name).sort()).toEqual(['Skyjo', 'Trop long'])
+})
+
+test('les fiches d’un invité disparaissent avec la soirée', async () => {
+  const [host, tom] = [new Phone(), new Phone()]
+  await host.login('hote@example.fr', 'Jérémy')
+  const { slug } = await host.json<Evening>('POST', '/api/events', night(), 201)
+  await tom.json('POST', `/api/events/${slug}/rsvp`, coming('Tom'))
+  const body = { name: 'Skyjo', kind: 'ambiance', weight: 'facile', minPlayers: 2, maxPlayers: 8, duration: 30 }
+  for (let i = 0; i < 30; i++) await tom.json('POST', `/api/events/${slug}/games`, body, 201)
+  await tom.text('POST', `/api/events/${slug}/games`, body, 400) // trente au plus
+  await host.text('DELETE', `/api/events/${slug}`, undefined, 204)
+  expect((await db.query('SELECT 1 FROM games')).rowCount).toBe(0)
+})
+
 test('les fiches déjà importées sont complétées une seule fois', async () => {
   const phone = new Phone()
   await phone.login('a@example.fr', 'Ana')

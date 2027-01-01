@@ -1,5 +1,6 @@
 import { createBrowserRouter, Outlet, ScrollRestoration } from 'react-router'
 import { AddGamePage } from './pages/add-game'
+import { BringPage } from './pages/bring'
 import { EveningIndex, EveningLayout } from './pages/evening'
 import { EditEveningPage, NewEveningPage } from './pages/evening-form'
 import { GamePage } from './pages/game'
@@ -52,6 +53,7 @@ export const router = createBrowserRouter([
           { index: true, element: <EveningIndex /> },
           { path: 'reponse', element: <ReplyPage /> },
           { path: 'vote', element: <VotePage /> },
+          { path: 'apporter', element: <BringPage /> },
           { path: 'programme', element: <PlanPage /> },
           { path: 'sacs', element: <BagsPage /> },
           { path: 'scores', element: <ScoresPage /> },

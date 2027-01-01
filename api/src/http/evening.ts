@@ -176,8 +176,10 @@ export async function viewEvening(db: Queryable, l: Loaded): Promise<Evening> {
   // L'avis des autres n'apparaît qu'après son propre vote, pour ne pas l'influencer.
   if (!me.voted) for (const slot of plan.slots) slot.fans = 0
 
+  const brings = me.userId ? [] : l.games.filter((g) => l.owners.get(g.id)?.includes(me.id)).map((g) => g.id)
   const needed = new Set([
     ...candidates,
+    ...brings,
     ...plan.slots.map((slot) => slot.gameId),
     ...plan.dropped,
     ...plays.map((p) => p.gameId),
@@ -190,6 +192,7 @@ export async function viewEvening(db: Queryable, l: Loaded): Promise<Evening> {
     me: {
       ...person(me),
       moods: me.moods,
+      brings,
       votes: myVotes,
       dates: Object.fromEntries(
         l.dates.flatMap((d) => {
