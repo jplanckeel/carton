@@ -1,9 +1,19 @@
-import { BellRing, CalendarPlus, ListOrdered, Pencil, ShoppingBag, Trophy, UserPlus } from 'lucide-react'
+import {
+  BellRing,
+  CalendarDays,
+  CalendarPlus,
+  Dices,
+  ListOrdered,
+  Pencil,
+  ShoppingBag,
+  Trophy,
+  UserPlus,
+} from 'lucide-react'
 import { type ReactNode, useState } from 'react'
-import { Link, Navigate, Outlet, useLocation, useOutletContext, useParams } from 'react-router'
+import { Link, Navigate, Outlet, useLocation, useNavigate, useOutletContext, useParams } from 'react-router'
 import { useEvening, useSavePlay, useUndoPlay } from '@/lib/api'
 import { day, hour, moment } from '@/lib/dates'
-import { invitationText, placeOf, reminderText, waiting } from '@/lib/share'
+import { invitationText, pickedText, placeOf, reminderText, waiting } from '@/lib/share'
 import { list, plural } from '@/lib/text'
 import type { Evening, Game, Person } from '@/lib/types'
 import { Pile } from '@/ui/box'
@@ -11,6 +21,7 @@ import { Loading, Primary, PrimaryLink, Problem, Round, RoundLink, SecondaryLink
 import { Nav } from '@/ui/nav'
 import { Pawn } from '@/ui/pawn'
 import { CalendarSheet, ShareSheet } from '@/ui/share'
+import { DateResults } from './dates'
 import { InvitationPage } from './invitation'
 
 export const useCurrentEvening = () => useOutletContext<Evening>()
@@ -49,7 +60,13 @@ export function EveningIndex() {
   const evening = useCurrentEvening()
   if (evening.cancelled && !evening.isHost)
     return (
-      <Problem message={`La soirée du ${day(evening.startsAt, evening.tz).date} est annulée.`}>
+      <Problem
+        message={
+          evening.dates
+            ? 'Cette soirée est annulée.'
+            : `La soirée du ${day(evening.startsAt, evening.tz).date} est annulée.`
+        }
+      >
         <SecondaryLink to="/">Voir mes soirées</SecondaryLink>
       </Problem>
     )
@@ -125,7 +142,13 @@ export function EveningView({ evening, children }: { evening: Evening; children?
 
 function Before({ evening, games }: { evening: Evening; games: Game[] }) {
   const here = useLocation()
-  const [sheet, setSheet] = useState<'invite' | 'calendar' | null>(here.state?.invite ? 'invite' : null)
+  const navigate = useNavigate()
+  const [sheet, setSheet] = useState<'invite' | 'calendar' | 'picked' | null>(here.state?.invite ? 'invite' : null)
+  // Sans cela, recharger la page rouvrirait l'invitation.
+  const closeInvite = () => {
+    setSheet(null)
+    if (here.state?.invite) navigate(here.pathname, { replace: true, state: null })
+  }
   const d = day(evening.startsAt, evening.tz)
   const expected = evening.participants.filter((p) => p.answer !== 'no')
   const crowd = expected.length > 4
@@ -137,14 +160,21 @@ function Before({ evening, games }: { evening: Evening; games: Game[] }) {
       <div className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 gap-px overflow-hidden">
           {expected.slice(0, crowd ? 5 : 4).map((p) => (
-            <Pawn key={p.id} color={p.color} size={crowd ? 26 : 30} outline={p.answer === 'pending' || !p.voted} />
+            <Pawn
+              key={p.id}
+              color={p.color}
+              size={crowd ? 26 : 30}
+              outline={p.answer === 'pending' || !(evening.dates ? p.dated : p.voted)}
+            />
           ))}
           {expected.length > 5 && <span className="self-end pl-0.5 font-bold">+{expected.length - 5}</span>}
         </div>
         <div className="flex gap-2">
-          <Round label="Ajouter à mon agenda" tone="hero" onClick={() => setSheet('calendar')}>
-            <CalendarPlus size={21} />
-          </Round>
+          {!evening.dates && (
+            <Round label="Ajouter à mon agenda" tone="hero" onClick={() => setSheet('calendar')}>
+              <CalendarPlus size={21} />
+            </Round>
+          )}
           <button
             type="button"
             onClick={() => setSheet('invite')}
@@ -156,17 +186,23 @@ function Before({ evening, games }: { evening: Evening; games: Game[] }) {
       </div>
       {evening.title && <p className="mt-4 -mb-1 text-lg font-semibold">{evening.title}</p>}
       <h1 className="mt-3 text-[50px] leading-[0.95] font-extrabold tracking-[-0.03em]">
-        {d.weekday}
+        {evening.dates ? 'Quel soir' : d.weekday}
         <br />
-        {d.date}
+        {evening.dates ? 'vous arrange ?' : d.date}
       </h1>
       <p className="mt-2 text-lg">
         {evening.cancelled
           ? 'Cette soirée est annulée.'
-          : `${evening.isHost && !evening.place ? 'Chez toi' : placeOf(evening)}, de ${hour(evening.startsAt, evening.tz)} à ${hour(evening.endsAt, evening.tz)}`}
+          : evening.dates
+            ? `${evening.isHost && !evening.place ? 'Chez toi' : placeOf(evening)}. ${evening.isHost ? 'Touche la date à retenir' : `${evening.hostName} choisira la date`}.`
+            : `${evening.isHost && !evening.place ? 'Chez toi' : placeOf(evening)}, de ${hour(evening.startsAt, evening.tz)} à ${hour(evening.endsAt, evening.tz)}`}
       </p>
       {evening.address && <p className="mt-0.5">{evening.address}</p>}
-      {games.length > 0 ? (
+      {evening.dates ? (
+        !evening.cancelled && (
+          <DateResults evening={evening} dates={evening.dates} onPicked={() => setSheet('picked')} />
+        )
+      ) : games.length > 0 ? (
         <Pile games={games} label={`La pile de la soirée, dans l’ordre : ${list(games.map((g) => g.name))}`} />
       ) : (
         <p className="my-10 text-xl font-semibold">
@@ -175,7 +211,9 @@ function Before({ evening, games }: { evening: Evening; games: Game[] }) {
             : 'La pile est vide. Elle se remplira avec les jeux des personnes qui viennent.'}
         </p>
       )}
-      {toVote ? (
+      {evening.dates ? (
+        !evening.cancelled && !evening.me?.dated && <PrimaryLink to={`${base}/reponse`}>Donner mes dates</PrimaryLink>
+      ) : toVote ? (
         <PrimaryLink to={`${base}/vote`}>Voter pour les jeux</PrimaryLink>
       ) : games.length > 0 ? (
         <PrimaryLink to={`${base}/sacs`}>Voir qui ramène quoi</PrimaryLink>
@@ -183,7 +221,10 @@ function Before({ evening, games }: { evening: Evening; games: Game[] }) {
         !mine && <PrimaryLink to="/jeux/ajouter">Ajouter mes jeux</PrimaryLink>
       )}
       {sheet === 'invite' && (
-        <ShareSheet title="Inviter à la soirée" text={invitationText(evening)} onClose={() => setSheet(null)} />
+        <ShareSheet title="Inviter à la soirée" text={invitationText(evening)} onClose={closeInvite} />
+      )}
+      {sheet === 'picked' && (
+        <ShareSheet title="Annoncer la date" text={pickedText(evening)} onClose={() => setSheet(null)} />
       )}
       {sheet === 'calendar' && <CalendarSheet evening={evening} onClose={() => setSheet(null)} />}
     </>
@@ -301,6 +342,54 @@ function Tiles({ evening, live }: { evening: Evening; live: boolean }) {
   const plan = evening.plan
   const late = waiting(evening)
   if (!plan || evening.cancelled) return null
+  const relaunch = (verb: [one: string, many: string]) => (
+    <Tile
+      icon={<BellRing size={24} />}
+      title="Relancer"
+      text={
+        late.length > 2
+          ? `${late.length} personnes ${verb[1]}`
+          : `${list(late.map((p) => p.name))} ${late.length > 1 ? verb[1] : verb[0]}`
+      }
+      onClick={() => setNudging(true)}
+    />
+  )
+  const nudge = nudging && (
+    <ShareSheet title="Relancer" text={reminderText(evening, late)} onClose={() => setNudging(false)} />
+  )
+
+  if (evening.dates)
+    return (
+      <div className="grid grid-cols-2 gap-2.5">
+        <Tile
+          icon={<Dices size={24} />}
+          title="Les jeux"
+          text={
+            evening.candidates.length === 0
+              ? 'Pas encore de jeu à voter'
+              : evening.me?.voted
+                ? 'Revoir tes votes'
+                : `Vote déjà parmi ${plural(evening.candidates.length, 'jeu', 'jeux')}`
+          }
+          to={`${base}/vote`}
+        />
+        {evening.isHost ? (
+          late.length > 0 ? (
+            relaunch(['doit donner ses dates', 'doivent donner leurs dates'])
+          ) : (
+            <Tile
+              icon={<CalendarDays size={24} />}
+              title="Les dates"
+              text="En ajouter ou en retirer"
+              to={`${base}/modifier`}
+            />
+          )
+        ) : (
+          <Tile icon={<CalendarDays size={24} />} title="Tes dates" text="Changer ta réponse" to={`${base}/reponse`} />
+        )}
+        {nudge}
+      </div>
+    )
 
   const played = new Set(evening.plays.map((p) => p.gameId))
   const left = plan.slots.filter((s) => !played.has(s.gameId))
@@ -340,19 +429,7 @@ function Tiles({ evening, live }: { evening: Evening; live: boolean }) {
       />
     )
   } else if (evening.isHost && late.length > 0) {
-    const names = late.map((p) => p.name)
-    second = (
-      <Tile
-        icon={<BellRing size={24} />}
-        title="Relancer"
-        text={
-          names.length > 2
-            ? `${names.length} personnes doivent voter`
-            : `${list(names)} ${names.length > 1 ? 'doivent' : 'doit'} voter`
-        }
-        onClick={() => setNudging(true)}
-      />
-    )
+    second = relaunch(['doit voter', 'doivent voter'])
   } else {
     const bag = plan.bags.find((b) => b.participantId === evening.me?.id)
     second = (
@@ -376,15 +453,16 @@ function Tiles({ evening, live }: { evening: Evening; live: boolean }) {
     <div className="grid grid-cols-2 gap-2.5">
       <Tile icon={<ListOrdered size={24} />} title={programme.title} text={programme.text} to={`${base}/programme`} />
       {second}
-      {nudging && <ShareSheet title="Relancer" text={reminderText(evening, late)} onClose={() => setNudging(false)} />}
+      {nudge}
     </div>
   )
 }
 
-function status(p: Person): string {
+function status(p: Person, picking: boolean): string {
   if (p.host) return 'reçoit'
   if (p.answer === 'pending') return 'n’a pas répondu'
-  if (p.answer === 'no') return 'ne vient pas'
+  if (p.answer === 'no') return picking && p.dated ? 'aucune date possible' : 'ne vient pas'
+  if (picking) return p.dated ? 'a donné ses dates' : 'n’a pas donné ses dates'
   const vote = p.voted ? 'a voté' : 'n’a pas voté'
   return p.answer === 'maybe' ? `peut-être, ${vote}` : vote
 }
@@ -393,7 +471,9 @@ function WhoComes({ evening }: { evening: Evening }) {
   const yes = evening.participants.filter(isComing)
   return (
     <section className="flex flex-col gap-2">
-      <h2 className="text-2xl font-extrabold">{yes.length > 1 ? `${yes.length} personnes viennent` : 'Qui vient ?'}</h2>
+      <h2 className="text-2xl font-extrabold">
+        {yes.length > 1 && !evening.dates ? `${yes.length} personnes viennent` : 'Qui vient ?'}
+      </h2>
       <ul className="flex flex-col">
         {evening.participants.map((p) => (
           <li key={p.id} className="flex min-h-12 items-center gap-3">
@@ -406,7 +486,7 @@ function WhoComes({ evening }: { evening: Evening }) {
               {p.name}
               {p.id === evening.me?.id && ' (toi)'}
             </span>
-            <span className="ml-auto text-sec">{status(p)}</span>
+            <span className="ml-auto text-sec">{status(p, evening.dates !== null)}</span>
           </li>
         ))}
       </ul>

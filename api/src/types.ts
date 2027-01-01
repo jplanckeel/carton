@@ -83,6 +83,8 @@ export interface Person {
   color: string
   answer: Answer
   voted: boolean
+  /** A donné son avis sur chaque date proposée. Toujours vrai quand la date est fixée. */
+  dated: boolean
   host: boolean
   account: boolean
 }
@@ -90,6 +92,21 @@ export interface Person {
 export interface Me extends Person {
   moods: Kind[]
   votes: Record<string, Vote>
+  /** Date proposée -> 0 : non, 1 : peut-être, 2 : oui. */
+  dates: Record<string, Vote>
+}
+
+export interface DateSpan {
+  startsAt: string
+  endsAt: string
+}
+
+export interface ProposedDate extends DateSpan {
+  id: string
+  /** Celle qui arrange le plus de monde. */
+  best: boolean
+  /** Les participants par réponse. null tant que la personne n'a pas donné ses dates. */
+  votes: { yes: string[]; maybe: string[]; no: string[] } | null
 }
 
 export interface Slot {
@@ -122,8 +139,11 @@ export interface Evening {
   title: string
   place: string
   address: string
+  /** Tant que le vote sur les dates est ouvert, la première date proposée. */
   startsAt: string
   endsAt: string
+  /** Les dates soumises au vote ; null quand la date est fixée. */
+  dates: ProposedDate[] | null
   tz: string
   expectedPlayers: number
   players: number
@@ -150,8 +170,11 @@ export interface EveningInput {
   title: string
   place: string
   address: string
-  startsAt: string
-  endsAt: string
+  /** Une date fixée, ou rien si `dates` propose un choix. */
+  startsAt?: string
+  endsAt?: string
+  /** Plusieurs dates soumises au vote des invités. */
+  dates?: DateSpan[]
   tz: string
   expectedPlayers: number
   maxGameMin: number

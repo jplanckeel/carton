@@ -13,6 +13,7 @@ Carton organise les soirées jeux de société : on met ses jeux en commun, tout
 
 - **Une ludothèque partagée.** Chacun range ses jeux dans son compte et les partage avec sa bande. On cherche en écrivant « rigolo à 6 en 30 min ».
 - **Un lien par soirée.** L'hôte l'envoie sur WhatsApp. Les invités répondent, choisissent un pion et votent sans créer de compte.
+- **Un vote sur la date.** L'hôte propose jusqu'à huit dates, chacun répond oui, peut-être ou non, et l'hôte retient la meilleure.
 - **Un programme automatique.** Il tient compte des votes, du nombre de joueurs, de la durée et des envies, puis limite le nombre de personnes qui portent des boîtes.
 - **Qui ramène quoi.** Si quelqu'un annule, tout se recalcule. La liste part sur WhatsApp, pour le groupe ou personne par personne.
 - **L'agenda.** Google Agenda, Outlook, ou un fichier `.ics` pour l'iPhone et les autres.

@@ -146,6 +146,60 @@ test('une soirée du début à la fin', async ({ browser }) => {
   await expect(host.getByText('Tom mène')).toBeVisible()
 })
 
+test('plusieurs dates : les invités votent, l’hôte choisit', async ({ browser }) => {
+  const host = await phone(browser)
+  const tom = await phone(browser)
+  await signUp(host, 'Jeremy')
+  await expect(host.getByRole('heading', { name: 'Mes soirées' })).toBeVisible()
+  await addGame(host, 'Kraken Bistro', '30 min')
+
+  // Trois dates proposées, l'adresse reste cachée.
+  await host.goto('/soirees/nouvelle')
+  await host.getByLabel('Adresse').fill('12 rue des Lilas, Lyon')
+  await host.getByRole('button', { name: 'Proposer une autre date' }).click()
+  await host.getByRole('button', { name: 'Proposer une autre date' }).click()
+  await host.getByRole('button', { name: 'Créer et inviter' }).click()
+  const whatsapp = await host.getByRole('link', { name: 'Envoyer sur WhatsApp' }).getAttribute('href')
+  const message = new URL(whatsapp ?? '').searchParams.get('text') ?? ''
+  expect(message.match(/^• /gm)).toHaveLength(3)
+  const link = message.split('\n').at(-1) ?? ''
+  await host.getByRole('button', { name: 'Fermer' }).click()
+
+  // Tom répond sans compte : non au vendredi, oui au samedi, peut-être au dimanche.
+  await tom.goto(link)
+  await tom.getByRole('button', { name: 'Donner mes dates' }).click()
+  await tom.getByLabel('Ton prénom').fill('Tom')
+  await tom
+    .getByRole('group', { name: /^vendredi/ })
+    .getByRole('button', { name: 'Non' })
+    .click()
+  await tom.getByRole('button', { name: 'Envoyer mes dates' }).click()
+  await expect(tom.getByText('Réponds pour chaque date proposée.')).toBeVisible()
+  await tom
+    .getByRole('group', { name: /^samedi/ })
+    .getByRole('button', { name: 'Oui' })
+    .click()
+  await tom
+    .getByRole('group', { name: /^dimanche/ })
+    .getByRole('button', { name: 'Peut-être' })
+    .click()
+  await tom.getByRole('button', { name: 'Envoyer mes dates' }).click()
+  await expect(tom.getByText('C’est noté, Tom')).toBeVisible()
+  await expect(tom.getByText('rue des Lilas')).toHaveCount(0)
+
+  // L'hôte voit la favorite et la retient.
+  await host.goto(link)
+  await expect(host.getByRole('button', { name: /^Samedi.*La favorite.*2 oui/ })).toBeVisible()
+  await host.getByRole('button', { name: /^Retenir samedi/ }).click()
+  await expect(host.getByRole('dialog', { name: 'Annoncer la date' })).toContainText('C’est décidé')
+  await host.getByRole('button', { name: 'Fermer' }).click()
+  await expect(host.getByRole('heading', { name: /^Samedi/ })).toBeVisible()
+
+  await tom.goto(link)
+  await expect(tom.getByRole('heading', { name: /^Samedi/ })).toBeVisible()
+  await expect(tom.getByText('12 rue des Lilas')).toBeVisible()
+})
+
 test('un lien inconnu et une page inconnue', async ({ page }) => {
   await page.goto('/s/nimportequoi')
   await expect(page.getByText('Cette soirée n’existe pas ou plus.')).toBeVisible()
