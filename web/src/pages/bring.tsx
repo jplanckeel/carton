@@ -45,7 +45,7 @@ function Bring({ evening }: { evening: Evening }) {
             ))}
           </ul>
         ) : (
-          <p className="text-lg text-sec">
+          <p className="text-lead text-sec">
             Propose tes jeux, tout le monde pourra voter. {NAME} te dira lesquels prendre.
           </p>
         )
@@ -59,10 +59,10 @@ function Brought({ game, evening }: { game: Game; evening: Evening }) {
   const own = useOwnGame(evening.slug)
   const toast = useToast()
   return (
-    <li className="flex items-center gap-3.25 rounded-[22px] bg-soft p-2 pr-3">
-      <Cover game={game} className="size-16 flex-none rounded-[14px]" />
+    <li className="flex items-center gap-3.25 rounded-slot bg-soft p-2 pr-3">
+      <Cover game={game} className="size-16 flex-none rounded-thumb" />
       <span className="min-w-0 flex-1 leading-[1.25]">
-        <strong className="block text-lg leading-[1.15]">{game.name}</strong>
+        <strong className="block text-strong">{game.name}</strong>
         {evening.candidates.includes(game.id)
           ? `${range(game.minPlayers, game.maxPlayers)}, ${minutes(game.duration)}`
           : 'Pas au vote : trop long, ou pas fait pour ce nombre de joueurs'}

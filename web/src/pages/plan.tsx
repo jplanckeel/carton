@@ -50,7 +50,7 @@ function Screen({ tab }: { tab: Tab }) {
           <RoundLink to={`/s/${evening.slug}`} label="Retour à la soirée">
             <ArrowLeft size={22} />
           </RoundLink>
-          <h1 className="text-[28px] leading-none font-extrabold tracking-[-0.02em]">
+          <h1 className="text-title">
             {d.weekday} {d.date}
           </h1>
         </header>
@@ -62,7 +62,7 @@ function Screen({ tab }: { tab: Tab }) {
           onChange={(t) => navigate(`/s/${evening.slug}/${t}`, { replace: true })}
         />
         {evening.plan?.slots.length === 0 ? (
-          <p className="m-auto max-w-72 text-center text-lg text-sec">
+          <p className="m-auto max-w-72 text-center text-lead text-sec">
             Rien à jouer pour l’instant. Le programme se remplit avec les jeux de ceux qui viennent, et vos votes.
           </p>
         ) : tab === 'programme' ? (
@@ -100,7 +100,7 @@ function Programme({ evening }: { evening: Evening }) {
   return (
     <>
       {lost.length > 0 && (
-        <p className="mx-5 mt-3.5 rounded-3xl bg-soft px-4.5 py-3">
+        <p className="mx-5 mt-3.5 rounded-row bg-soft px-4.5 py-3">
           {list(lost)} {lost.length > 1 ? 'ne sont plus possibles' : 'n’est plus possible'} ce soir-là, le programme
           s’est adapté.
         </p>
@@ -115,15 +115,15 @@ function Programme({ evening }: { evening: Evening }) {
               <div className="flex gap-2.5">
                 <span className="w-15.5 flex-none pt-3 font-bold">{at(s.start)}</span>
                 <div
-                  className="flex min-w-0 flex-1 items-center gap-2.75 rounded-[22px] p-2.25 transition-[height] duration-400 ease-out"
+                  className="flex min-w-0 flex-1 items-center gap-2.75 rounded-slot p-2.25 transition-[height] duration-400 ease-out"
                   style={{ minHeight: 54 + length * 1.5, background: g.bg, color: g.fg }}
                 >
                   <div className="flex-none" style={{ width: 40 + length }}>
-                    <Cover game={g} className="w-full rounded-[13px]" />
+                    <Cover game={g} className="w-full rounded-thumb" />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="text-[19px] leading-[1.05] font-extrabold break-words">{g.name}</div>
-                    <div className="mt-1 text-[15px] leading-[1.22]">{why(evening, s, g, i, plan.slots.length)}</div>
+                    <div className="text-action leading-[1.05] break-words">{g.name}</div>
+                    <div className="mt-1 text-detail leading-[1.22]">{why(evening, s, g, i, plan.slots.length)}</div>
                   </div>
                   {evening.isHost && (
                     <button
@@ -203,11 +203,11 @@ function SwapSheet({ evening, replace, onClose }: { evening: Evening; replace: s
                   { onSuccess: onClose },
                 )
               }
-              className="flex items-center gap-3.25 rounded-[22px] bg-soft p-2 text-left leading-[1.3] text-ink disabled:opacity-50"
+              className="flex items-center gap-3.25 rounded-slot bg-soft p-2 text-left leading-[1.3] text-ink disabled:opacity-50"
             >
-              <Cover game={g} className="size-18.5 flex-none rounded-[14px]" />
+              <Cover game={g} className="size-18.5 flex-none rounded-thumb" />
               <span>
-                <strong className="block text-lg leading-[1.15]">{g.name}</strong>
+                <strong className="block text-strong">{g.name}</strong>
                 {minutes(g.duration)}, {kindLabel(g.kind).toLowerCase()}
                 <br />
                 {a.tooLong ? `Trop long, fin à ${end}` : `${who}, fin à ${end}`}
@@ -245,7 +245,7 @@ function BagCard({
       {games.map((g, i) => (
         <div
           key={g.id}
-          className="absolute drop-shadow-[0_6px_8px_rgb(20_8_40/0.28)]"
+          className="absolute drop-shadow-box"
           style={{
             left: many ? 3 + i * 40 : 6,
             top: Math.round(height - 154 - size * 0.84 + (many ? i * 18 : 0)),
@@ -254,28 +254,26 @@ function BagCard({
             transform: `rotate(${many ? ([-7, 7, 2][i % 3] ?? 0) : -4}deg)`,
           }}
         >
-          <Cover game={g} alt={g.name} className="size-full rounded-md" />
+          <Cover game={g} alt={g.name} className="size-full rounded-box" />
         </div>
       ))}
       <div
-        className="absolute inset-x-0 bottom-0 flex h-39 flex-col justify-between overflow-hidden rounded-t-lg rounded-b-[32px] px-3.5 pt-3 pb-3.5 text-night"
+        className="absolute inset-x-0 bottom-0 flex h-39 flex-col justify-between overflow-hidden rounded-t-thumb rounded-b-bag px-3.5 pt-3 pb-3.5 text-night"
         style={{ background: person.color }}
       >
         <svg width="78" height="34" viewBox="0 0 84 38" aria-hidden="true" className="flex-none self-center">
           <path
             d="M8 4v8c0 14 14 20 34 20s34-6 34-20V4"
             fill="none"
-            stroke="#1C1433"
+            className="stroke-night"
             strokeWidth="6"
             strokeLinecap="round"
           />
         </svg>
         <div className="flex items-end gap-2">
           <div className="min-w-0 flex-1">
-            <div className="truncate text-[26px] leading-[1.1] font-extrabold">
-              {person.id === evening.me?.id ? 'Toi' : person.name}
-            </div>
-            <div className="mt-0.5 text-[15px] leading-[1.2]">{boxes(games.length)}</div>
+            <div className="truncate text-panel">{person.id === evening.me?.id ? 'Toi' : person.name}</div>
+            <div className="mt-0.5 text-detail leading-[1.2]">{boxes(games.length)}</div>
           </div>
           {person.id !== evening.me?.id && (
             <button
@@ -348,7 +346,7 @@ function Bags({ evening }: { evening: Evening }) {
             </>
           )
           const box =
-            'flex h-17 min-w-0 max-w-22 flex-col items-center justify-center gap-0.5 rounded-[18px] text-[15px] font-semibold'
+            'flex h-17 min-w-0 max-w-22 flex-col items-center justify-center gap-0.5 rounded-field text-detail font-semibold'
           return evening.isHost && !p.host ? (
             <button
               key={p.id}
@@ -372,7 +370,7 @@ function Bags({ evening }: { evening: Evening }) {
           )
         })}
       </div>
-      <p aria-live="polite" className="mt-2 min-h-11.5 text-[17px]">
+      <p aria-live="polite" className="mt-2 min-h-11.5 text-body">
         {note || summary}
       </p>
       {n > 0 && (
@@ -396,7 +394,7 @@ function Bags({ evening }: { evening: Evening }) {
           })}
         </div>
       )}
-      <ul className="mt-4 mb-5 flex flex-col gap-2.25 text-[17px]">
+      <ul className="mt-4 mb-5 flex flex-col gap-2.25 text-body">
         {plan.atHost.length > 0 && (
           <li className="flex gap-2.75">
             <House size={22} className="flex-none" />

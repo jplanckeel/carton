@@ -12,7 +12,7 @@ const hours = (d: ProposedDate, tz: string) => `De ${hour(d.startsAt, tz)} à ${
 function Title({ date, tz }: { date: ProposedDate; tz: string }) {
   const d = day(date.startsAt, tz)
   return (
-    <strong className="block text-lg leading-tight">
+    <strong className="block text-strong">
       {d.weekday} {d.date}
     </strong>
   )
@@ -23,7 +23,7 @@ export function DateList({ dates, tz }: { dates: ProposedDate[]; tz: string }) {
   return (
     <ul className="flex flex-col gap-2">
       {dates.map((d) => (
-        <li key={d.id} className="rounded-3xl bg-hero-2 px-4.5 py-3">
+        <li key={d.id} className="rounded-row bg-hero-2 px-4.5 py-3">
           <Title date={d} tz={tz} />
           {hours(d, tz)}
         </li>
@@ -51,7 +51,7 @@ export function DateChoices({ dates, tz, value, onChange }: ChoicesProps) {
     <div className="flex flex-col gap-2.5">
       {dates.map((d) => (
         // biome-ignore lint/a11y/useSemanticElements: un fieldset casserait la grille
-        <div key={d.id} role="group" aria-label={dayText(d.startsAt, tz)} className="rounded-3xl bg-soft p-2.5">
+        <div key={d.id} role="group" aria-label={dayText(d.startsAt, tz)} className="rounded-row bg-soft p-2.5">
           <div className="px-2 pt-0.5 pb-2">
             <Title date={d} tz={tz} />
             <span className="text-sec">{hours(d, tz)}</span>
@@ -63,7 +63,7 @@ export function DateChoices({ dates, tz, value, onChange }: ChoicesProps) {
                 type="button"
                 aria-pressed={value[d.id] === v}
                 onClick={() => onChange({ ...value, [d.id]: v })}
-                className={`flex h-12 items-center justify-center gap-1.5 rounded-[18px] text-base font-bold ${value[d.id] === v ? on : 'bg-bg text-ink'}`}
+                className={`flex h-12 items-center justify-center gap-1.5 rounded-field text-body font-bold ${value[d.id] === v ? on : 'bg-bg text-ink'}`}
               >
                 <Icon size={18} strokeWidth={2.6} /> {label}
               </button>
@@ -95,7 +95,7 @@ export function DateResults({
       <ul className="my-5 flex flex-col gap-2">
         {dates.map((d) => {
           const on = d.id === selected?.id
-          const style = `block w-full rounded-3xl bg-hero-2 px-4.5 py-3 text-left text-white ring-sun ring-inset ${on ? 'ring-3' : ''}`
+          const style = `block w-full rounded-row bg-hero-2 px-4.5 py-3 text-left text-white ring-sun ring-inset ${on ? 'ring-3' : ''}`
           const body = <Result evening={evening} date={d} />
           return (
             <li key={d.id}>
@@ -139,7 +139,9 @@ function Result({ evening, date }: { evening: Evening; date: ProposedDate }) {
       <span className="flex items-start justify-between gap-2">
         <Title date={date} tz={evening.tz} />
         {date.best && (
-          <span className="flex-none rounded-full bg-sun px-2.5 py-0.5 text-sm font-bold text-night">La favorite</span>
+          <span className="flex-none rounded-full bg-sun px-2.5 py-0.5 text-label font-bold text-night">
+            La favorite
+          </span>
         )}
       </span>
       <span className="block">{hours(date, evening.tz)}</span>

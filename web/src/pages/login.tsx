@@ -7,7 +7,7 @@ import { Loading, Primary, Round } from '@/ui/kit'
 import { Logo } from '@/ui/logo'
 
 const INPUT =
-  'h-15 w-full rounded-full border-0 bg-hero-2 px-6 text-xl font-bold text-white outline-none placeholder:text-white/75 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-sun'
+  'h-15 w-full rounded-full border-0 bg-hero-2 px-6 text-action text-white outline-none placeholder:text-white/75 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-sun'
 
 /** Connexion sans mot de passe : un email, un code à six chiffres. */
 export function LoginPage() {
@@ -57,10 +57,8 @@ export function LoginPage() {
           <ArrowLeft size={22} />
         </Round>
         <Logo className="mt-8 h-16 self-start" />
-        <h1 className="mt-8 text-[40px] leading-[0.95] font-extrabold tracking-[-0.03em]">
-          {sent ? 'Regarde tes emails' : 'Entre avec ton email'}
-        </h1>
-        <p className="mt-3 text-lg">
+        <h1 className="mt-8 text-headline">{sent ? 'Regarde tes emails' : 'Entre avec ton email'}</h1>
+        <p className="mt-3 text-lead">
           {sent
             ? `Un code à six chiffres vient de partir vers ${email}.`
             : 'Pas de mot de passe à retenir, on t’envoie un code.'}
@@ -70,7 +68,7 @@ export function LoginPage() {
             <input
               key="code"
               aria-label="Code à six chiffres"
-              className={`${INPUT} text-center text-3xl tracking-[0.3em]`}
+              className={`${INPUT} text-center text-title tracking-[0.3em]`}
               inputMode="numeric"
               autoComplete="one-time-code"
               pattern="[0-9]{6}"

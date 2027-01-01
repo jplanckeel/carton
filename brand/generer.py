@@ -50,6 +50,11 @@ def word(text, size, x, y, fill):
 def alone(drawing):
     return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="46 42 420 424"><title>Sacajou</title>{drawing}</svg>'
 
+def moving(drawing):
+    """Le sac de l'intro : chaque pion est dans un groupe à part, que web/src/intro.css fait sortir."""
+    return alone(drawing.replace('<g transform', '<g class="pawn"><g transform').replace('</g>', '</g></g>')
+                 ).replace('<title>Sacajou</title>', '').replace('<svg ', '<svg aria-hidden="true" ')
+
 def lockup(fill, drawing):
     w, width = word('Sacajou', 290, 500, 404, fill)
     return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="46 42 {474 + width:.0f} 448"><title>Sacajou</title>{drawing}{w}</svg>'
@@ -65,6 +70,7 @@ def main():
     }.items():
         (brand / f'sacajou-{name}.svg').write_text(svg)
     (pub / 'favicon.svg').write_text(square(116, .88, drawing=small()))
+    (ROOT / 'web/src/intro.svg').write_text(moving(night))
     from playwright.sync_api import sync_playwright
     with sync_playwright() as p:
         b = p.chromium.launch(executable_path=sys.argv[1] if len(sys.argv) > 1 else None, channel=None if len(sys.argv) > 1 else 'chrome')

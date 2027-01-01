@@ -9,9 +9,15 @@
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <meta name="apple-mobile-web-app-title" content="%NOM%" />
     <!--apercu-->
+    <script src="/intro.js"></script>
   </head>
   <body>
     <div id="root"></div>
+    <!-- Cachée sans JavaScript : voir public/intro.js et src/intro.css. -->
+    <div id="intro" aria-hidden="true">
+      <!--logo-->
+      <p>%NOM%</p>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

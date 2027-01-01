@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useLayoutEffect } from 'react'
 import { createBrowserRouter, Outlet, ScrollRestoration, useLocation } from 'react-router'
 import { NAME, publicPage } from './lib/site'
 import { AddGamePage } from './pages/add-game'
@@ -21,7 +21,8 @@ import { Problem, SecondaryLink } from './ui/kit'
 
 function Root() {
   const { pathname } = useLocation()
-  useEffect(() => {
+  // Avant les effets des écrans : les fiches de score donnent ensuite leur propre titre, le nom du PDF.
+  useLayoutEffect(() => {
     document.title = publicPage(pathname)?.title ?? `${NAME}, vos soirées jeux`
   }, [pathname])
   return (

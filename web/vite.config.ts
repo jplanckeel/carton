@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
@@ -10,7 +11,13 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
-    { name: 'nom-du-site', transformIndexHtml: (html) => html.replaceAll('%NOM%', NAME) },
+    {
+      name: 'nom-et-logo',
+      transformIndexHtml: (html) =>
+        html
+          .replaceAll('%NOM%', NAME)
+          .replace('<!--logo-->', () => readFileSync(new URL('./src/intro.svg', import.meta.url), 'utf8')),
+    },
     VitePWA({
       registerType: 'autoUpdate',
       injectRegister: 'script-defer',

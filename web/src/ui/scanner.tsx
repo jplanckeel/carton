@@ -52,9 +52,9 @@ export function Scanner({ onFound }: { onFound: (code: string) => void }) {
     }
   }, [])
 
-  if (error) return <p className="rounded-3xl bg-soft px-4.5 py-4">{error}</p>
+  if (error) return <p className="rounded-row bg-soft px-4.5 py-4">{error}</p>
   return (
-    <div className="relative overflow-hidden rounded-[28px] border-4 border-sun bg-night">
+    <div className="relative overflow-hidden rounded-choice border-4 border-sun bg-night">
       <video ref={video} muted playsInline className="block aspect-[4/3] w-full object-cover" />
       <p className="absolute inset-x-0 bottom-0 bg-night/75 px-4 py-2.5 text-center font-semibold text-white">
         Vise le code-barres au dos de la boîte
