@@ -1,4 +1,4 @@
-# La base de développement seule. L'API et l'app tournent sur ta machine : make dev
+# La base de développement seule. L'API et l'app tournent sur ta machine : task dev
 name: carton-dev
 services:
   db:

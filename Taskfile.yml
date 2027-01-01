@@ -1,0 +1,94 @@
+# Commandes du projet. « task » seul affiche la liste.
+version: '3'
+
+vars:
+  DB: '{{.DB | default "postgres://carton:carton@127.0.0.1:5433"}}'
+
+env:
+  DATABASE_URL: '{{.DB}}/carton'
+
+tasks:
+  default:
+    silent: true
+    cmds:
+      - '"{{.TASK_EXE}}" --list --sort none'
+
+  install:
+    desc: Installe les dépendances
+    cmds:
+      - npm --prefix api ci
+      - npm --prefix web ci
+
+  db:
+    desc: Démarre PostgreSQL en local (port 5433)
+    cmds:
+      - docker compose -f docker-compose.dev.yml up -d --wait
+
+  dev:
+    desc: Lance l'API et l'app avec rechargement, sur http://localhost:5173
+    cmds:
+      - task: db
+      - task: servers
+
+  servers:
+    internal: true
+    deps: [api, web]
+
+  api:
+    desc: Lance l'API seule, sur le port 8080
+    dir: api
+    env:
+      APP_ENV: dev
+      PORT: '8080'
+      BASE_URL: http://localhost:5173
+    cmds:
+      - npm run dev
+
+  web:
+    desc: Lance l'app seule, sur le port 5173
+    dir: web
+    cmds:
+      - npm run dev
+
+  demo:
+    desc: Remplit la base avec une soirée fictive
+    deps: [db]
+    dir: api
+    env:
+      APP_ENV: dev
+      BASE_URL: http://localhost:5173
+    cmds:
+      - npm run demo
+
+  check:
+    desc: Vérifie le format, les types et les règles
+    cmds:
+      - npm --prefix api run check
+      - npm --prefix web run check
+
+  test:
+    desc: Lance les tests de l'API et de l'app
+    deps: [db]
+    env:
+      TEST_DATABASE_URL: '{{.DB}}/carton_test'
+    cmds:
+      - npm --prefix api test
+      - npm --prefix web test
+
+  e2e:
+    desc: Joue une soirée entière dans un navigateur
+    deps: [db]
+    cmds:
+      - npm --prefix web run build
+      - cd web && npx playwright install chromium
+      - ./scripts/e2e.sh {{.DB}}/carton_e2e
+
+  build:
+    desc: Construit l'image Docker
+    cmds:
+      - docker build -t carton .
+
+  icons:
+    desc: Redessine le logo et les icônes
+    cmds:
+      - python3 brand/generer.py

@@ -22,22 +22,22 @@ L'app s'installe sur l'écran d'accueil et suit le mode nuit du téléphone.
 
 ## Démarrer
 
-Il faut Node 24 (ou 22.18 au moins) et Docker (pour la base).
+Il faut Node 24 (ou 22.18 au moins), [Task](https://taskfile.dev/docs/installation) et Docker (pour la base). Sur Mac : `brew install go-task`. Partout : `npm install -g @go-task/cli`.
 
 ```sh
-make install
-make demo     # une soirée fictive, avec 12 jeux inventés
-make dev      # http://localhost:5173
+task install
+task demo     # une soirée fictive, avec 12 jeux inventés
+task dev      # http://localhost:5173
 ```
 
 Connecte-toi avec `demo@carton.local` : en développement, le code s'affiche à l'écran. L'invitation de démo est sur http://localhost:5173/s/demo-soiree-jeux, à ouvrir dans une fenêtre privée pour jouer un invité.
 
 | Commande | Effet |
 | --- | --- |
-| `make check` | format, types et règles de code |
-| `make test` | tests de l'API (sur une vraie base) et de l'app |
-| `make e2e` | une soirée entière dans un navigateur |
-| `make build` | l'image Docker |
+| `task check` | format, types et règles de code |
+| `task test` | tests de l'API (sur une vraie base) et de l'app |
+| `task e2e` | une soirée entière dans un navigateur |
+| `task build` | l'image Docker |
 
 ## Mettre en ligne
 

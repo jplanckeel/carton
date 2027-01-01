@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test'
 
-// Le test lance le vrai serveur avec l'app compilée : voir « make e2e ».
+// Le test lance le vrai serveur avec l'app compilée : voir « task e2e ».
 export default defineConfig({
   testDir: 'e2e',
   workers: 1,

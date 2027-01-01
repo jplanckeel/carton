@@ -5,11 +5,11 @@ App web mobile de soirées jeux de société. Tout est en TypeScript : API (Hono
 ## Commandes
 
 ```sh
-make dev      # base, API (8080) et app (5173)
-make demo     # données fictives, compte demo@carton.local
-make check    # à lancer avant chaque commit
-make test     # Vitest : API sur PostgreSQL, puis app
-make e2e      # parcours complet dans un navigateur
+task dev      # base, API (8080) et app (5173)
+task demo     # données fictives, compte demo@carton.local
+task check    # à lancer avant chaque commit
+task test     # Vitest : API sur PostgreSQL, puis app
+task e2e      # parcours complet dans un navigateur
 ```
 
 ## Règles du projet
