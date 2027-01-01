@@ -26,6 +26,14 @@ export function toGame({ bggId, barcode, bggAverage, bggVoters, ...game }: GameR
   }
 }
 
+/** Ce qu'un propriétaire a écrit sur son jeu, pour une table collection nommée c. */
+export const OWNER_TEXT = `c.pitch AS "ownPitch", c.steps AS "ownSteps"`
+
+export interface OwnerText {
+  ownPitch: string | null
+  ownSteps: string[] | null
+}
+
 // Limite la recherche aux fiches communes, aux siennes et à celles que
 // possèdent les membres de ses groupes ($1 = compte).
 const VISIBLE = `(g.created_by IS NULL OR g.created_by = $1 OR g.id IN (
@@ -141,24 +149,41 @@ export async function addToCollection(db: Queryable, userId: string, gameId: str
 export const removeFromCollection = (db: Queryable, userId: string, gameId: string) =>
   change(db, 'DELETE FROM collection WHERE user_id = $1 AND game_id = $2', [userId, gameId])
 
+/** Enregistre ce que ce compte raconte de son jeu. Tout vide : la fiche d'origine revient. */
+export function describeGame(db: Queryable, userId: string, gameId: string, pitch: string, steps: string[]) {
+  const empty = !pitch && steps.length === 0
+  return change(db, 'UPDATE collection SET pitch = $3, steps = $4 WHERE user_id = $1 AND game_id = $2', [
+    userId,
+    gameId,
+    empty ? null : pitch,
+    empty ? null : steps,
+  ])
+}
+
 /** Renvoie les jeux de ce compte et ceux de ses groupes. */
 export async function library(db: Queryable, userId: string): Promise<OwnedGame[]> {
-  const rows = await many<GameRow & { ownerId: string; ownerName: string; ownerColor: string }>(
+  const rows = await many<GameRow & OwnerText & { ownerId: string; ownerName: string; ownerColor: string }>(
     db,
     `WITH circle AS (
        SELECT $1::uuid AS id
        UNION SELECT a.user_id FROM group_members a JOIN group_members b ON b.group_id = a.group_id AND b.user_id = $1
      )
-     SELECT u.id AS "ownerId", u.name AS "ownerName", u.color AS "ownerColor", ${GAME}
+     SELECT u.id AS "ownerId", u.name AS "ownerName", u.color AS "ownerColor", ${OWNER_TEXT}, ${GAME}
      FROM collection c JOIN circle ON circle.id = c.user_id JOIN users u ON u.id = c.user_id JOIN games g ON g.id = c.game_id
      ORDER BY c.added_at DESC, g.name`,
     [userId],
   )
   const games = new Map<string, OwnedGame>()
-  for (const { ownerId, ownerName, ownerColor, ...row } of rows) {
+  const told = new Set<string>()
+  for (const { ownerId, ownerName, ownerColor, ownPitch, ownSteps, ...row } of rows) {
     const game = games.get(row.id) ?? { ...toGame(row), owners: [], mine: false }
     game.owners.push({ userId: ownerId, name: ownerName, color: ownerColor })
     game.mine ||= ownerId === userId
+    // Son propre texte d'abord, sinon celui d'un ami.
+    if (ownPitch !== null && (ownerId === userId || !told.has(row.id))) {
+      Object.assign(game, { pitch: ownPitch, steps: ownSteps ?? [] })
+      told.add(row.id)
+    }
     games.set(row.id, game)
   }
   return [...games.values()]

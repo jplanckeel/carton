@@ -17,6 +17,7 @@ import { Box } from '@/ui/box'
 import { Cover } from '@/ui/cover'
 import { Account } from '@/ui/gate'
 import { Field, Page, Primary, Round, Secondary, Segmented, useToast } from '@/ui/kit'
+import { RulesField, toSteps } from '@/ui/rules-field'
 import { canScan, Scanner } from '@/ui/scanner'
 import { BggCredit } from './game'
 
@@ -338,13 +339,8 @@ function GameForm({ name: first, barcode, onDone }: { name: string; barcode: str
   }
   const submit = (e: FormEvent) => {
     e.preventDefault()
-    const steps = rules
-      .split('\n')
-      .map((s) => s.trim())
-      .filter(Boolean)
-      .slice(0, 6)
     create.mutate(
-      { ...input, steps },
+      { ...input, steps: toSteps(rules) },
       {
         onSuccess: (g) => {
           toast(`${g.name} est dans ta collection`)
@@ -432,16 +428,7 @@ function GameForm({ name: first, barcode, onDone }: { name: string; barcode: str
           onChange={(learn) => set({ learn })}
         />
       </div>
-      <label className="flex flex-col gap-1 rounded-[20px] bg-soft px-4 py-2.5 text-sm text-sec">
-        Comment on joue, une étape par ligne (facultatif)
-        <textarea
-          value={rules}
-          onChange={(e) => setRules(e.target.value)}
-          rows={3}
-          maxLength={800}
-          className="resize-none border-0 bg-transparent p-0 text-[17px] font-medium text-ink outline-none"
-        />
-      </label>
+      <RulesField value={rules} onChange={setRules} />
       {create.error && (
         <p role="alert" className="font-semibold">
           {create.error.message}
