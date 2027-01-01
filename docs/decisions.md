@@ -47,3 +47,9 @@ Les images de boîtes appartiennent aux éditeurs. Une fiche faite à la main re
 ## Les limites d'essais sont en mémoire
 
 Suffisant pour une instance. À déplacer dans PostgreSQL ou Redis si Carton tourne un jour sur plusieurs.
+
+## Des fiches de score imprimées par le navigateur
+
+La page d'impression est une page de l'app : rien à installer côté serveur, et le téléphone propose lui-même l'imprimante ou le PDF. Les lignes des jeux connus sont écrites à la main dans `api/src/domain/scores.ts`, d'après leurs règles ; les autres jeux ont une grille par manche, et les coopératifs une ligne par partie, gagnée ou perdue.
+
+Le prix : chaque jeu ajouté à la liste est un petit travail, et une extension n'a pas ses lignes.
