@@ -17,6 +17,7 @@ Un seul programme sert tout : l'API, les liens de partage et l'app compilée. Il
 | Dossier | Rôle |
 | --- | --- |
 | `api/src/main.ts` | démarrage ; `main.ts demo` remplit la base, `main.ts health` sert de sonde |
+| `api/src/site.ts` | nom du site et textes publics, partagés avec l'app |
 | `api/src/types.ts` | formes des réponses, partagées avec l'app |
 | `api/src/domain` | les règles : programme, sacs, nombre de joueurs, meilleure date. Ni base ni web |
 | `api/src/store` | requêtes SQL et migrations, appliquées au démarrage |

@@ -4,6 +4,7 @@ import { Navigate, useNavigate } from 'react-router'
 import { useAlternatives, useSetAnswer, useSetPlan } from '@/lib/api'
 import { day, hour } from '@/lib/dates'
 import { bagText, boxes, listText } from '@/lib/share'
+import { NAME } from '@/lib/site'
 import { kindLabel, list, minutes } from '@/lib/text'
 import type { Evening, Game, Person, Slot } from '@/lib/types'
 import { Cover } from '@/ui/cover'
@@ -158,7 +159,7 @@ function Programme({ evening }: { evening: Evening }) {
             disabled={set.isPending}
             onClick={() => set.mutate([], { onSuccess: () => toast('Le programme suit à nouveau les votes') })}
           >
-            Laisser Carton choisir
+            Laisser {NAME} choisir
           </Secondary>
         )}
         <SecondaryLink to={`/s/${evening.slug}/scores`}>

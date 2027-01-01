@@ -1,4 +1,5 @@
 import { day, dayText, hour } from './dates'
+import { NAME } from './site'
 import { list, plural } from './text'
 import type { Evening, Person } from './types'
 
@@ -55,7 +56,7 @@ export function reminderText(e: Evening, late: Person[]): string {
 }
 
 export function groupText(name: string, slug: string): string {
-  return `Rejoins « ${name} » sur Carton, on y partage nos jeux de société :\n${location.origin}/g/${slug}`
+  return `Rejoins « ${name} » sur ${NAME}, on y partage nos jeux de société :\n${location.origin}/g/${slug}`
 }
 
 // ---- Agenda

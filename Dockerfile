@@ -5,7 +5,7 @@ FROM node:24-alpine AS web
 WORKDIR /src/web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci
-COPY api/src/types.ts ../api/src/types.ts
+COPY api/src/types.ts api/src/site.ts ../api/src/
 COPY web/ ./
 RUN npm run build
 
