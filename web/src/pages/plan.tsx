@@ -1,6 +1,6 @@
 import { ArrowLeft, Hand, House, ListOrdered, Repeat2, ShoppingBag } from 'lucide-react'
 import { useState } from 'react'
-import { useNavigate } from 'react-router'
+import { Navigate, useNavigate } from 'react-router'
 import { useAlternatives, useSetAnswer, useSetPlan } from '@/lib/api'
 import { day, hour } from '@/lib/dates'
 import { bagText, boxes, listText } from '@/lib/share'
@@ -40,6 +40,8 @@ function Screen({ tab }: { tab: Tab }) {
   const evening = useCurrentEvening()
   const navigate = useNavigate()
   const d = day(evening.startsAt, evening.tz)
+  // Sans date, on ne sait pas encore qui vient ni qui apporte quoi.
+  if (evening.dates) return <Navigate to={`/s/${evening.slug}`} replace />
   return (
     <Guests evening={evening}>
       <main className="mx-auto flex min-h-dvh w-full max-w-xl flex-col pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1.4rem,env(safe-area-inset-bottom))]">

@@ -254,6 +254,87 @@ test('l’hôte change le programme et la liste des invités', async () => {
   await host.text('PATCH', path, { tz: 'Mars/Olympus' }, 400)
 })
 
+test('plusieurs dates : les invités votent, l’hôte retient la meilleure', async () => {
+  const [host, lea, tom, max, stranger] = [new Phone(), new Phone(), new Phone(), new Phone(), new Phone()]
+  await host.login('hote@example.fr', 'Jérémy')
+  const { startsAt: _, endsAt: __, ...settings } = night()
+  const span = (days: number) => ({
+    startsAt: new Date(Date.UTC(2040, 0, days, 19)).toISOString(),
+    endsAt: new Date(Date.UTC(2040, 0, days, 22)).toISOString(),
+  })
+  const create = (dates: unknown[]) => ({ ...settings, dates })
+  await host.text('POST', '/api/events', create([span(6)]), 400)
+  await host.text('POST', '/api/events', create([span(6), span(6)]), 400)
+  await host.text('POST', '/api/events', create([span(6), { ...span(7), endsAt: span(6).endsAt }]), 400)
+
+  let v = await host.json<Evening>('POST', '/api/events', create([span(8), span(6), span(7)]), 201)
+  const path = `/api/events/${v.slug}`
+  const agenda = `/s/${v.slug}/agenda.ics`
+  const ids = (v.dates ?? []).map((d) => d.id)
+  const [fri = '', sat = '', sun = ''] = ids
+  expect(v.dates?.map((d) => d.startsAt)).toEqual([6, 7, 8].map((d) => span(d).startsAt))
+  expect(v.dates?.every((d) => d.votes?.yes.length === 1 && !d.best)).toBe(true)
+  expect(v.address).toBe('12 rue des Lilas')
+  await host.text('GET', agenda, undefined, 400)
+  expect(await stranger.text('GET', `/s/${v.slug}`)).toContain('Plusieurs dates')
+
+  // Léa et Tom répondent sans compte, pour chaque date.
+  const reply = (name: string, a: number, b: number, c: number) => ({
+    ...coming(name),
+    dates: { [fri]: a, [sat]: b, [sun]: c },
+  })
+  await lea.text('POST', `${path}/rsvp`, coming('Léa'), 400)
+  await lea.text('POST', `${path}/rsvp`, { ...coming('Léa'), dates: { [fri]: 2 } }, 400)
+  await lea.text('POST', `${path}/rsvp`, reply('Léa', 2, 3, 0), 400)
+  v = await lea.json('POST', `${path}/rsvp`, reply('Léa', 0, 2, 2))
+  expect(v.me).toMatchObject({ answer: 'yes', dated: true, dates: { [fri]: 0, [sat]: 2, [sun]: 2 } })
+  expect(v.address, 'l’adresse attend que la date soit choisie').toBe('')
+
+  // Les réponses des autres, et donc la favorite, restent cachées avant la sienne.
+  v = await stranger.json('GET', path)
+  expect(v.dates?.map((d) => [d.votes, d.best])).toEqual(ids.map(() => [null, false]))
+  v = await tom.json('POST', `${path}/rsvp`, reply('Tom', 2, 1, 0))
+  expect(v.dates?.map((d) => d.best)).toEqual([false, true, false])
+  expect(v.dates?.[1]?.votes).toMatchObject({
+    yes: [expect.any(String), expect.any(String)],
+    maybe: [v.me?.id],
+    no: [],
+  })
+
+  // Aucune date ne va à Max : il ne vient pas.
+  v = await max.json('POST', `${path}/rsvp`, reply('Max', 0, 0, 0))
+  expect(v.me).toMatchObject({ answer: 'no', dated: true })
+
+  // Une date ajoutée garde les réponses déjà données et demande la sienne à chacun.
+  v = await host.json('PATCH', path, { dates: [span(6), span(7), span(8), span(9)] })
+  expect(v.dates?.slice(0, 3).map((d) => d.id)).toEqual(ids)
+  v = await tom.json('GET', path)
+  expect(v).toMatchObject({ me: { dated: false }, dates: ids.map(() => ({ votes: null })).concat({ votes: null }) })
+  v = await host.json('PATCH', path, { dates: [span(6), span(7), span(8)], title: 'Nuit du jeu' })
+  expect(v.dates).toHaveLength(3)
+  v = await host.json('PATCH', path, { title: 'Nuit' })
+  expect(v.dates, 'changer le titre ne ferme pas le vote').toHaveLength(3)
+
+  // L'hôte tranche : chacun garde la réponse donnée pour ce jour-là.
+  await tom.text('PUT', `${path}/date`, { dateId: sat }, 403)
+  await host.text('PUT', `${path}/date`, { dateId: 'rien' }, 400)
+  v = await host.json('PUT', `${path}/date`, { dateId: sat })
+  expect(v).toMatchObject({ ...span(7), dates: null })
+  const answers = () => Object.fromEntries(v.participants.map((p) => [p.name, p.answer]))
+  expect(answers()).toEqual({ Jérémy: 'yes', Léa: 'yes', Tom: 'maybe', Max: 'no' })
+  v = await tom.json('GET', path)
+  expect(v.address).toBe('12 rue des Lilas')
+  await tom.text('POST', `${path}/rsvp`, reply('Tom', 2, 2, 2), 400)
+  expect(await lea.text('GET', agenda)).toContain('DTSTART:20400107T190000Z')
+
+  // Il change d'avis : le vendredi exclut Léa, puis le vote rouvre avec les réponses.
+  await host.text('PATCH', path, { dates: [span(6), span(7)] })
+  v = await host.json('PATCH', path, span(6))
+  expect(answers()).toMatchObject({ Léa: 'no', Tom: 'yes' })
+  v = await host.json('PATCH', path, { dates: [span(6), span(7)] })
+  expect(answers()).toMatchObject({ Léa: 'yes', Tom: 'yes', Max: 'no' })
+})
+
 test('l’aperçu du lien et les pages de l’app', async () => {
   const phone = new Phone()
   await phone.login('a@example.fr', `<b>"Zoé $&`)

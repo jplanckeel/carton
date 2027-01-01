@@ -1,10 +1,11 @@
 // Une soirée chargée avec tout ce qu'il faut pour en calculer le programme, et
 // ce que chaque personne a le droit d'en voir.
+import { bestDate } from '../domain/dates.ts'
 import { buildPlan, type PlanInput } from '../domain/planner.ts'
 import { fits, isComing, playerCount, VOTE } from '../domain/rules.ts'
 import type { Queryable } from '../store/db.ts'
 import * as events from '../store/events.ts'
-import type { Evening, Game, Person, Vote } from '../types.ts'
+import type { Evening, Game, Person, ProposedDate, Vote } from '../types.ts'
 import type { Visitor } from './context.ts'
 import { notFound } from './errors.ts'
 
@@ -16,6 +17,8 @@ export interface Loaded {
   /** Jeu -> participants qui le possèdent. */
   owners: Map<string, string[]>
   votes: Map<string, Map<string, number>>
+  /** Les dates soumises au vote ; vide quand la date est fixée. */
+  dates: Awaited<ReturnType<typeof events.eventDates>>
   /** Le participant qui reçoit. */
   hostId: string
   me: events.Participant | undefined
@@ -24,11 +27,12 @@ export interface Loaded {
 }
 
 export async function loadEvening(db: Queryable, event: events.Event, visitor: Visitor): Promise<Loaded> {
-  const [people, { games, owners }, votes, me] = await Promise.all([
+  const [people, { games, owners }, votes, me, dates] = await Promise.all([
     events.participants(db, event.id),
     events.eventGames(db, event.id),
     events.votes(db, event.id),
     events.findParticipant(db, event.id, visitor.user?.id ?? null, visitor.guest),
+    event.pickingDate ? events.eventDates(db, event.id) : [],
   ])
   return {
     event,
@@ -37,6 +41,7 @@ export async function loadEvening(db: Queryable, event: events.Event, visitor: V
     games,
     owners,
     votes,
+    dates,
     me,
     hostId: people.find((p) => p.userId === event.hostId)?.id ?? '',
     isHost: visitor.user?.id === event.hostId,
@@ -82,6 +87,37 @@ function fansByGame(l: Loaded): Record<string, string[]> {
   return fans
 }
 
+/** L'hôte a proposé les dates : elles lui vont toutes. */
+const isDated = (l: Loaded, id: string) => id === l.hostId || l.dates.every((d) => d.votes.has(id))
+
+/** Les dates proposées. Comme pour les jeux, l'avis des autres n'apparaît qu'après le sien. */
+function viewDates(l: Loaded): ProposedDate[] | null {
+  if (!l.event.pickingDate) return null
+  const open = l.isHost || (l.me !== undefined && isDated(l, l.me.id))
+  const options = l.dates.map((d) => ({
+    ...d,
+    replies: l.people.flatMap((p): { id: string; vote: Vote }[] => {
+      if (p.id === l.hostId) return [{ id: p.id, vote: 2 }]
+      const vote = d.votes.get(p.id)
+      return vote === undefined ? [] : [{ id: p.id, vote: p.answer === 'no' ? 0 : vote }]
+    }),
+  }))
+  const best = bestDate(
+    options.map((d) => ({ ...d, votes: d.replies.filter((r) => r.id !== l.hostId).map((r) => r.vote) })),
+    new Date(),
+  )
+  return options.map(({ id, startsAt, endsAt, replies }) => {
+    const who = (vote: Vote) => replies.filter((r) => r.vote === vote).map((r) => r.id)
+    return {
+      id,
+      startsAt: startsAt.toISOString(),
+      endsAt: endsAt.toISOString(),
+      best: open && id === best,
+      votes: open ? { yes: who(2), maybe: who(1), no: who(0) } : null,
+    }
+  })
+}
+
 /** Tout ce que l'app affiche d'une soirée, pour la personne qui la demande. */
 export async function viewEvening(db: Queryable, l: Loaded): Promise<Evening> {
   const { event: e, me } = l
@@ -92,6 +128,7 @@ export async function viewEvening(db: Queryable, l: Loaded): Promise<Evening> {
     color,
     answer,
     voted,
+    dated: isDated(l, id),
     host: id === l.hostId,
     account: userId !== null,
   })
@@ -102,6 +139,7 @@ export async function viewEvening(db: Queryable, l: Loaded): Promise<Evening> {
     address: '',
     startsAt: e.startsAt.toISOString(),
     endsAt: e.endsAt.toISOString(),
+    dates: viewDates(l),
     tz: e.tz,
     expectedPlayers: e.expectedPlayers,
     players: l.players,
@@ -142,8 +180,19 @@ export async function viewEvening(db: Queryable, l: Loaded): Promise<Evening> {
   const games = l.games.filter((g) => needed.has(g.id))
   return {
     ...invitation,
-    address: isComing(me.answer) || l.isHost ? e.address : '',
-    me: { ...person(me), moods: me.moods, votes: myVotes },
+    // Tant que la date n'est pas choisie, personne ne vient encore pour de bon.
+    address: l.isHost || (isComing(me.answer) && !e.pickingDate) ? e.address : '',
+    me: {
+      ...person(me),
+      moods: me.moods,
+      votes: myVotes,
+      dates: Object.fromEntries(
+        l.dates.flatMap((d) => {
+          const vote = d.votes.get(me.id)
+          return vote === undefined ? [] : [[d.id, vote]]
+        }),
+      ),
+    },
     games,
     candidates,
     owners: Object.fromEntries(games.map((g) => [g.id, l.owners.get(g.id) ?? []])),

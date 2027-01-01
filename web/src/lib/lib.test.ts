@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { day, hour, moment, nextFriday, span } from './dates'
 import { search, understand } from './search'
-import { bagText, googleCalendar, listText, outlookCalendar, whatsapp } from './share'
+import { bagText, googleCalendar, invitationText, listText, outlookCalendar, pickedText, whatsapp } from './share'
 import { list, minutes, of } from './text'
 import type { Evening, Game, OwnedGame } from './types'
 
@@ -40,6 +40,7 @@ const evening: Evening = {
   address: '12 rue des Lilas & fils',
   startsAt: '2027-01-15T19:00:00Z',
   endsAt: '2027-01-15T22:30:00Z',
+  dates: null,
   tz: 'Europe/Paris',
   expectedPlayers: 4,
   players: 4,
@@ -54,12 +55,16 @@ const evening: Evening = {
     color: '',
     answer: 'yes',
     voted: true,
+    dated: true,
     host: false,
     account: true,
     moods: [],
     votes: {},
+    dates: {},
   },
-  participants: [{ id: 'k', name: 'Karim', color: '', answer: 'yes', voted: true, host: false, account: true }],
+  participants: [
+    { id: 'k', name: 'Karim', color: '', answer: 'yes', voted: true, dated: true, host: false, account: true },
+  ],
   games: [game('Songes'), game('Virage'), game('Babel')] as Game[],
   candidates: [],
   owners: {},
@@ -109,6 +114,11 @@ describe('dates', () => {
     expect(moment(evening, Date.parse('2027-01-15T18:45:00Z'))).toBe('tonight')
     expect(moment(evening, Date.parse('2027-01-16T12:00:00Z'))).toBe('over')
   })
+  it('attend la dernière date proposée', () => {
+    const open = { ...evening, dates: [{ endsAt: evening.endsAt }, { endsAt: '2027-01-17T22:00:00Z' }] }
+    expect(moment(open, Date.parse('2027-01-16T12:00:00Z'))).toBe('before')
+    expect(moment(open, Date.parse('2027-01-18T12:00:00Z'))).toBe('over')
+  })
 })
 
 describe('recherche', () => {
@@ -156,6 +166,13 @@ describe('partage', () => {
     )
     expect(bagText(evening, 'k')).toContain('tu peux ramener Songes et Virage ?')
     expect(whatsapp('Ça & là\n#1')).toBe('https://wa.me/?text=%C3%87a%20%26%20l%C3%A0%0A%231')
+  })
+  it('propose les dates, puis annonce celle choisie', () => {
+    const option = (id: string, startsAt: string) => ({ id, startsAt, endsAt: startsAt, best: false, votes: null })
+    const dates = [option('a', '2027-01-15T19:00:00Z'), option('b', '2027-01-17T13:30:00Z')]
+    const text = invitationText({ ...evening, dates })
+    expect(text).toContain('• vendredi 15 janvier à 20 h\n• dimanche 17 janvier à 14 h 30')
+    expect(pickedText(evening)).toContain('C’est décidé : soirée jeux vendredi 15 janvier à 20 h')
   })
   it('remplit les agendas', () => {
     const g = new URL(googleCalendar(evening)).searchParams

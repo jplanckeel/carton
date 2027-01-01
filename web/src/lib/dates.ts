@@ -64,7 +64,12 @@ export function nextFriday(now = new Date()): Date {
 export type Moment = 'before' | 'tonight' | 'over'
 
 /** La soirée passe en mode « ce soir » une demi-heure avant le début. */
-export function moment(e: { startsAt: string; endsAt: string }, now = Date.now()): Moment {
+export function moment(
+  e: { startsAt: string; endsAt: string; dates?: { endsAt: string }[] | null },
+  now = Date.now(),
+): Moment {
+  // Date à choisir : la soirée reste à venir tant qu'une des dates l'est.
+  if (e.dates) return e.dates.some((d) => now < new Date(d.endsAt).getTime()) ? 'before' : 'over'
   if (now < new Date(e.startsAt).getTime() - 30 * 60_000) return 'before'
   return now < new Date(e.endsAt).getTime() + 4 * 3600_000 ? 'tonight' : 'over'
 }

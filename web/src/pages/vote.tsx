@@ -377,7 +377,9 @@ function Recap({ evening, votes, failed, onChange, onRetry }: RecapProps) {
         {failed ? (
           <Primary onClick={onRetry}>Renvoyer mes votes</Primary>
         ) : (
-          <PrimaryLink to={`/s/${evening.slug}/programme`}>Voir le programme</PrimaryLink>
+          <PrimaryLink to={`/s/${evening.slug}${evening.dates ? '' : '/programme'}`}>
+            {evening.dates ? 'Voir la soirée' : 'Voir le programme'}
+          </PrimaryLink>
         )}
       </div>
     </main>

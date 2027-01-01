@@ -116,7 +116,9 @@ export function GameSheet({ game, evening, onClose }: { game: Game; evening: Eve
       className="sheet-up fixed inset-0 z-30 overflow-y-auto bg-bg text-ink"
     >
       <Details game={game} onBack={onClose} icon={<X size={22} />} label="Fermer la fiche">
-        <h2 className="mt-3.5 text-2xl leading-[1.1] font-extrabold">Pour {dayText(evening.startsAt, evening.tz)}</h2>
+        <h2 className="mt-3.5 text-2xl leading-[1.1] font-extrabold">
+          Pour {evening.dates ? 'cette soirée' : dayText(evening.startsAt, evening.tz)}
+        </h2>
         <Fact icon={<Users size={22} />}>
           {game.bestPlayers.includes(n) ? `Vous serez ${n}, c’est le nombre idéal.` : `Vous serez ${n}, ça marche.`}
         </Fact>

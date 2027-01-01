@@ -14,7 +14,16 @@ const person = (e: Evening, id: string) => e.participants.find((p) => p.id === i
 export const whatsapp = (text: string) => `https://wa.me/?text=${encodeURIComponent(text)}`
 
 export function invitationText(e: Evening): string {
+  if (e.dates) {
+    const dates = e.dates.map((d) => `• ${dayText(d.startsAt, e.tz)} à ${hour(d.startsAt, e.tz)}`)
+    return `Soirée jeux ${inline(placeOf(e))} : quel soir t’arrange ?\n${dates.join('\n')}\nDonne tes dates et choisis tes jeux, sans créer de compte :\n${link(e)}`
+  }
   return `Soirée jeux ${dayText(e.startsAt, e.tz)} à ${hour(e.startsAt, e.tz)}, ${inline(placeOf(e))}.\nDis si tu viens et choisis tes jeux, sans créer de compte :\n${link(e)}`
+}
+
+/** La date vient d'être choisie : à envoyer au groupe. */
+export function pickedText(e: Evening): string {
+  return `C’est décidé : soirée jeux ${dayText(e.startsAt, e.tz)} à ${hour(e.startsAt, e.tz)}, ${inline(placeOf(e))}.\nL’agenda, les votes et qui ramène quoi : ${link(e)}`
 }
 
 /** Toute la liste, pour le groupe WhatsApp. Les astérisques donnent du gras. */
@@ -40,6 +49,8 @@ export function bagText(e: Evening, participantId: string): string {
 
 export function reminderText(e: Evening, late: Person[]): string {
   const names = list(late.map((p) => p.name))
+  if (e.dates)
+    return `${names}, quel soir ${late.length > 1 ? 'vous arrange' : 't’arrange'} pour la soirée jeux ?\nÇa prend une minute : ${link(e)}`
   return `${names}, il ne manque que ${late.length > 1 ? 'vos votes' : 'ton vote'} pour la soirée jeux de ${dayText(e.startsAt, e.tz)}.\nÇa prend une minute : ${link(e)}`
 }
 
@@ -96,8 +107,9 @@ export const isApple = () => /iPhone|iPad|Macintosh/.test(navigator.userAgent)
 
 // ---- Vote
 
-/** « Tom et Maud doivent voter ». */
+/** « Tom et Maud doivent voter ». Tant que la date n'est pas choisie, on attend d'abord les dates. */
 export function waiting(e: Evening): Person[] {
+  if (e.dates) return e.participants.filter((p) => p.answer !== 'no' && !p.dated)
   return e.participants.filter((p) => p.answer !== 'no' && (p.answer === 'pending' || !p.voted) && p.id !== e.me?.id)
 }
 

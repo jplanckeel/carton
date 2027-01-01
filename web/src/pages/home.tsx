@@ -20,7 +20,7 @@ function Row({ evening }: { evening: Evening }) {
     >
       <span className="min-w-0 flex-1">
         <strong className="block text-lg leading-tight">
-          {d.weekday} {d.date}
+          {evening.dates ? 'Date à choisir' : `${d.weekday} ${d.date}`}
         </strong>
         <span className="text-sec">
           {evening.cancelled
@@ -29,7 +29,9 @@ function Row({ evening }: { evening: Evening }) {
               ? `${evening.hostName} attend ta réponse`
               : answer === 'no'
                 ? 'Tu n’y vas pas'
-                : `${evening.isHost && !evening.place ? 'Chez toi' : placeOf(evening)}, à ${hour(evening.startsAt, evening.tz)}`}
+                : evening.dates
+                  ? `${evening.isHost && !evening.place ? 'Chez toi' : placeOf(evening)}, ${evening.dates.length} dates proposées`
+                  : `${evening.isHost && !evening.place ? 'Chez toi' : placeOf(evening)}, à ${hour(evening.startsAt, evening.tz)}`}
         </span>
       </span>
       <span className="flex flex-none">

@@ -1,4 +1,4 @@
-import type { Answer, Game, Kind, Play, User } from '../types.ts'
+import type { Answer, Game, Kind, Play, User, Vote } from '../types.ts'
 import { change, type Db, first, many, one, type Queryable, transaction } from './db.ts'
 import { GAME, type GameRow, toGame } from './games.ts'
 
@@ -16,12 +16,23 @@ export interface EventSettings {
   cancelled: boolean
 }
 
+/** Une date proposée au vote. */
+export interface DateChoice {
+  startsAt: Date
+  endsAt: Date
+}
+
+/** Des dates : vote ouvert. null : la date est fixée. undefined : rien ne change. */
+export type Dates = DateChoice[] | null | undefined
+
 /** Une soirée jeux, telle qu'elle est enregistrée. */
 export interface Event extends EventSettings {
   id: string
   slug: string
   groupId: string | null
   hostId: string
+  /** Le vote sur les dates est ouvert ; startsAt et endsAt sont alors provisoires. */
+  pickingDate: boolean
   /** null : programme automatique. */
   planGameIds: string[] | null
   /** Numéro de version, pour les agendas. */
@@ -41,19 +52,21 @@ export interface Participant {
 
 const EVENT = `e.id, e.slug, e.group_id AS "groupId", e.host_id AS "hostId", e.title, e.place, e.address,
   e.starts_at AS "startsAt", e.ends_at AS "endsAt", e.tz, e.expected_players AS "expectedPlayers",
-  e.max_game_min AS "maxGameMin", e.kinds, e.plan_game_ids AS "planGameIds", e.cancelled, e.sequence`
+  e.max_game_min AS "maxGameMin", e.kinds, e.plan_game_ids AS "planGameIds", e.cancelled, e.sequence,
+  e.picking_date AS "pickingDate"`
 
 /** Crée une soirée. L'hôte y participe d'office et les membres du groupe sont invités. */
 export function createEvent(
   db: Db,
   e: Omit<EventSettings, 'cancelled'> & { slug: string; groupId: string | null },
   host: User,
+  dates: Dates = null,
 ): Promise<Event> {
   return transaction(db, async (tx) => {
     const event = await one<Event>(
       tx,
-      `INSERT INTO events AS e (slug, group_id, host_id, title, place, address, starts_at, ends_at, tz, expected_players, max_game_min, kinds)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING ${EVENT}`,
+      `INSERT INTO events AS e (slug, group_id, host_id, title, place, address, starts_at, ends_at, tz, expected_players, max_game_min, kinds, picking_date)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING ${EVENT}`,
       [
         e.slug,
         e.groupId,
@@ -67,8 +80,10 @@ export function createEvent(
         e.expectedPlayers,
         e.maxGameMin,
         e.kinds,
+        Boolean(dates),
       ],
     )
+    if (dates) await saveDates(tx, event.id, dates)
     await tx.query(`INSERT INTO participants (event_id, user_id, name, color, answer) VALUES ($1, $2, $3, $4, 'yes')`, [
       event.id,
       host.id,
@@ -90,26 +105,93 @@ export function createEvent(
  * Modifie une soirée et augmente son numéro de version, pour que les agendas
  * prennent le changement en compte.
  */
-export const updateEvent = (db: Queryable, id: string, e: EventSettings) =>
-  one<Event>(
-    db,
-    `UPDATE events e SET title=$2, place=$3, address=$4, starts_at=$5, ends_at=$6, tz=$7, expected_players=$8,
-       max_game_min=$9, kinds=$10, cancelled=$11, sequence = sequence + 1
+export const updateEvent = (db: Db, current: Event, e: EventSettings, dates: Dates): Promise<Event> =>
+  transaction(db, async (tx) => {
+    const event = await one<Event>(
+      tx,
+      `UPDATE events e SET title=$2, place=$3, address=$4, starts_at=$5, ends_at=$6, tz=$7, expected_players=$8,
+       max_game_min=$9, kinds=$10, cancelled=$11, picking_date=$12, sequence = sequence + 1
      WHERE e.id = $1 RETURNING ${EVENT}`,
-    [
-      id,
-      e.title,
-      e.place,
-      e.address,
-      e.startsAt,
-      e.endsAt,
-      e.tz,
-      e.expectedPlayers,
-      e.maxGameMin,
-      e.kinds,
-      e.cancelled,
-    ],
+      [
+        current.id,
+        e.title,
+        e.place,
+        e.address,
+        e.startsAt,
+        e.endsAt,
+        e.tz,
+        e.expectedPlayers,
+        e.maxGameMin,
+        e.kinds,
+        e.cancelled,
+        dates === undefined ? current.pickingDate : dates !== null,
+      ],
+    )
+    if (dates) {
+      await saveDates(tx, event.id, dates)
+      if (!current.pickingDate) await reopenAnswers(tx, event.id)
+    } else if (dates === null && current.pickingDate) await settleAnswers(tx, event)
+    return event
+  })
+
+/** Remplace les dates proposées. Celles qui restent gardent leurs réponses. */
+async function saveDates(tx: Queryable, eventId: string, dates: DateChoice[]) {
+  await tx.query('DELETE FROM event_dates WHERE event_id = $1 AND starts_at <> ALL($2::timestamptz[])', [
+    eventId,
+    dates.map((d) => d.startsAt.toISOString()),
+  ])
+  for (const d of dates)
+    await tx.query(
+      `INSERT INTO event_dates (event_id, starts_at, ends_at) VALUES ($1, $2, $3)
+       ON CONFLICT (event_id, starts_at) DO UPDATE SET ends_at = $3`,
+      [eventId, d.startsAt, d.endsAt],
+    )
+}
+
+/** La date est choisie : la réponse de chacun devient celle qu'il a donnée pour ce jour-là. */
+const settleAnswers = (tx: Queryable, e: Event) =>
+  tx.query(
+    `UPDATE participants p SET answer = CASE v.value WHEN 2 THEN 'yes' WHEN 1 THEN 'maybe' ELSE 'no' END
+     FROM date_votes v JOIN event_dates d ON d.id = v.date_id
+     WHERE v.participant_id = p.id AND p.event_id = $1 AND d.event_id = $1 AND d.starts_at = $2
+       AND p.answer <> 'no' AND p.user_id IS DISTINCT FROM $3`,
+    [e.id, e.startsAt, e.hostId],
   )
+
+/** Le vote rouvre : ceux qu'une autre date proposée arrange reviennent dans la soirée. */
+const reopenAnswers = (tx: Queryable, eventId: string) =>
+  tx.query(
+    `UPDATE participants p SET answer = 'yes' WHERE p.event_id = $1 AND EXISTS (
+       SELECT 1 FROM date_votes v WHERE v.participant_id = p.id AND v.value > 0)`,
+    [eventId],
+  )
+
+/** Les dates proposées, de la plus proche à la plus lointaine, avec participant -> réponse. */
+export async function eventDates(
+  db: Queryable,
+  eventId: string,
+): Promise<(DateChoice & { id: string; votes: Map<string, Vote> })[]> {
+  const rows = await many<DateChoice & { id: string; votes: Record<string, Vote> }>(
+    db,
+    `SELECT d.id, d.starts_at AS "startsAt", d.ends_at AS "endsAt",
+       coalesce(json_object_agg(v.participant_id, v.value) FILTER (WHERE v.value IS NOT NULL), '{}') AS votes
+     FROM event_dates d LEFT JOIN date_votes v ON v.date_id = d.id
+     WHERE d.event_id = $1 GROUP BY d.id ORDER BY d.starts_at`,
+    [eventId],
+  )
+  return rows.map((d) => ({ ...d, votes: new Map(Object.entries(d.votes)) }))
+}
+
+/** Remplace les réponses d'une personne sur les dates. */
+export async function saveDateVotes(tx: Queryable, participantId: string, votes: [dateId: string, value: number][]) {
+  await tx.query('DELETE FROM date_votes WHERE participant_id = $1', [participantId])
+  for (const [dateId, value] of votes)
+    await tx.query('INSERT INTO date_votes (participant_id, date_id, value) VALUES ($1, $2, $3)', [
+      participantId,
+      dateId,
+      value,
+    ])
+}
 
 /** Fixe le programme choisi par l'hôte ; null revient à l'automatique. */
 export const setPlan = (db: Queryable, eventId: string, gameIds: string[] | null) =>
@@ -158,11 +240,14 @@ export async function addParticipant(
   eventId: string,
   p: Omit<Participant, 'id' | 'voted'>,
   guest: Buffer | null = null,
-) {
-  await db.query(
-    `INSERT INTO participants (event_id, user_id, guest_hash, name, color, answer, moods) VALUES ($1,$2,$3,$4,$5,$6,$7)`,
+): Promise<string> {
+  const { id } = await one<{ id: string }>(
+    db,
+    `INSERT INTO participants (event_id, user_id, guest_hash, name, color, answer, moods)
+     VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id`,
     [eventId, p.userId, guest, p.name, p.color, p.answer, p.moods],
   )
+  return id
 }
 
 /** Change le prénom, le pion, la réponse et les envies. */
