@@ -7,7 +7,7 @@
     "node": ">=22.18"
   },
   "scripts": {
-    "dev": "node --watch src/main.ts",
+    "dev": "node --env-file-if-exists=../.env.local --watch src/main.ts",
     "start": "node src/main.ts",
     "demo": "node src/main.ts demo",
     "check": "biome check . && tsc",

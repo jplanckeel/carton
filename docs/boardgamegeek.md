@@ -3,7 +3,7 @@
 Sans jeton, Carton marche avec les fiches faites à la main et celles déjà créées par le groupe. Avec, on trouve presque n'importe quel jeu par son nom.
 
 1. Demande un accès sur https://boardgamegeek.com/applications. Il faut décrire l'app et attendre la validation.
-2. Mets le jeton dans `BGG_TOKEN` et redémarre.
+2. Mets le jeton dans `BGG_TOKEN` et redémarre. En ligne, c'est une variable d'environnement. Sur ta machine, écris `BGG_TOKEN=…` dans un fichier `.env.local` à la racine : `make dev` le lit, et git l'ignore.
 
 ## Leurs conditions
 
