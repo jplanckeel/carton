@@ -83,3 +83,6 @@ export function flat(s: string): string {
 /** Découpe une liste en paquets de n au plus. */
 export const chunks = <T>(items: T[], n: number): T[][] =>
   Array.from({ length: Math.ceil(items.length / n) }, (_, i) => items.slice(i * n, (i + 1) * n))
+
+/** « 1 250 », « −3 » avec un vrai signe moins. */
+export const number = (n: number) => n.toLocaleString('fr-FR').replace('-', '−')

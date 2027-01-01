@@ -86,6 +86,7 @@ const evening: Evening = {
   },
   pinned: false,
   plays: [],
+  scores: {},
   played: {},
 }
 

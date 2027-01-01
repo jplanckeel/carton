@@ -2,6 +2,7 @@
 // manche par manche, sauf si son propriétaire a écrit ses lignes. Ce que vaut
 // chaque chose est entre parenthèses. On cherche par nom : une fiche faite à la main n'a pas de
 // numéro BoardGameGeek.
+import type { Game, ScoreSheet } from '../types.ts'
 
 const SHEETS: [names: string[], lines: string[]][] = [
   [
@@ -173,3 +174,35 @@ const BY_NAME = new Map(SHEETS.flatMap(([names, lines]) => names.map((n) => [pla
 
 /** Ce qu'on compte à la fin de ce jeu, ou rien si on ne le connaît pas. */
 export const scoreLines = (name: string): string[] | undefined => BY_NAME.get(plain(name))
+
+/** Ce qu'une personne a marqué sur une ligne. */
+export interface Mark {
+  gameId: string
+  line: string
+  participantId: string
+  points: number
+}
+
+export const MAX_ROUNDS = 30
+
+/**
+ * La feuille d'un jeu, avec ses totaux. Sans lignes connues, on compte par
+ * manche : trois pour commencer, puis toujours une d'avance. Un coopératif sans
+ * lignes n'a pas de feuille : on gagne ou on perd ensemble.
+ */
+export function scoreSheet(game: Pick<Game, 'id' | 'kind' | 'scoreLines'>, marks: Mark[]): ScoreSheet | undefined {
+  if (game.kind === 'cooperatif' && !game.scoreLines) return undefined
+  const mine = marks.filter((m) => m.gameId === game.id)
+  const last = Math.max(0, ...mine.map((m) => Number(m.line)).filter(Number.isInteger))
+  const rounds = Math.min(MAX_ROUNDS, Math.max(3, last + 1))
+  const lines = game.scoreLines ?? Array.from({ length: rounds }, (_, i) => String(i + 1))
+  const points: ScoreSheet['points'] = {}
+  const totals: ScoreSheet['totals'] = {}
+  for (const { line, participantId, points: n } of mine) {
+    // Une ligne retirée de la fiche depuis ne compte plus : personne ne la verrait.
+    if (!lines.includes(line)) continue
+    points[line] = { ...points[line], [participantId]: n }
+    totals[participantId] = (totals[participantId] ?? 0) + n
+  }
+  return { rounds: !game.scoreLines, lines, points, totals }
+}

@@ -399,6 +399,41 @@ test('un jeu connu arrive avec les lignes de sa fiche de score', async () => {
   expect(v.games.find((g) => g.name === 'Renard')).not.toHaveProperty('scoreLines')
 })
 
+test('chacun note les points, et l’API fait les totaux', async () => {
+  const [host, tom] = [new Phone(), new Phone()]
+  await host.login('hote@example.fr', 'Jérémy')
+  const azul = await host.addGame('Azul', 'strategie', 2, 4, 40)
+  const renard = await host.addGame('Renard', 'ambiance', 2, 8, 20)
+  const { slug } = await host.json<Evening>('POST', '/api/events', night(), 201)
+  const path = `/api/events/${slug}/scores`
+  const unknown = { line: '1', participantId: crypto.randomUUID(), points: 1 }
+  await tom.text('PUT', `${path}/${renard.id}`, unknown, 403) // il n'a pas encore répondu
+  const { me } = await tom.json<Evening>('POST', `/api/events/${slug}/rsvp`, coming('Tom'))
+  const tomId = me?.id ?? ''
+
+  const note = (game: Game, line: string, points: unknown, status = 200) =>
+    tom.text('PUT', `${path}/${game.id}`, { line, participantId: tomId, points }, status)
+  await note(azul, 'Pendant la partie', 20)
+  await note(azul, 'Pendant la partie', 31) // corrigé
+  await note(azul, 'Couleurs complètes (10 chacune)', 10)
+  await note(renard, '3', -5)
+  let v = await host.json<Evening>('GET', `/api/events/${slug}`)
+  expect(v.scores[azul.id]?.totals).toEqual({ [tomId]: 41 })
+  expect(v.scores[renard.id]).toMatchObject({ lines: ['1', '2', '3', '4'], points: { '3': { [tomId]: -5 } } })
+
+  await note(renard, '3', null)
+  v = await host.json<Evening>('GET', `/api/events/${slug}`)
+  expect(v.scores[renard.id]?.totals).toEqual({})
+
+  await note(azul, '1', 5, 400)
+  await note(renard, '31', 5, 400)
+  await note(renard, '1', 1.5, 400)
+  await tom.text('PUT', `${path}/${renard.id}`, unknown, 404)
+  await tom.text('PUT', `${path}/${crypto.randomUUID()}`, { ...unknown, participantId: tomId }, 404)
+  // Le lien seul ne montre pas les scores.
+  expect((await new Phone().json<Evening>('GET', `/api/events/${slug}`)).scores).toEqual({})
+})
+
 test('un propriétaire écrit les lignes de score de son jeu', async () => {
   const [host, lea, tom] = [new Phone(), new Phone(), new Phone()]
   await host.login('hote@example.fr', 'Jérémy')

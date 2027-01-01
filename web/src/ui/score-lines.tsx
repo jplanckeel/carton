@@ -47,3 +47,14 @@ export function ScoreLinesSheet({ game, onClose }: { game: Game; onClose: () => 
     </Sheet>
   )
 }
+
+/** « Trésor (1 point pour 3 pièces) » : ce que ça vaut s'écrit en petit, dessous. */
+export function LineName({ text, className, worth }: { text: string; className: string; worth: string }) {
+  const [, name = text, value] = /^(.+?)\s*\((.+)\)$/.exec(text) ?? []
+  return (
+    <>
+      <span className={`block font-bold ${className}`}>{name}</span>
+      {value && <span className={`block font-normal text-sec ${worth}`}>{value}</span>}
+    </>
+  )
+}

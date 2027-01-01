@@ -6,16 +6,17 @@ import {
   ListOrdered,
   PackagePlus,
   Pencil,
+  PencilLine,
   ShoppingBag,
   Trophy,
   UserPlus,
 } from 'lucide-react'
-import { type ReactNode, useState } from 'react'
+import { type ReactNode, useEffect, useState } from 'react'
 import { Link, Navigate, Outlet, useLocation, useNavigate, useOutletContext, useParams } from 'react-router'
 import { useEvening, useSavePlay, useUndoPlay } from '@/lib/api'
 import { day, hour, moment } from '@/lib/dates'
 import { invitationText, pickedText, placeOf, reminderText, waiting } from '@/lib/share'
-import { list, plural } from '@/lib/text'
+import { list, number, plural } from '@/lib/text'
 import type { Evening, Game, Person } from '@/lib/types'
 import { Pile } from '@/ui/box'
 import { Loading, Primary, PrimaryLink, Problem, Round, RoundLink, SecondaryLink } from '@/ui/kit'
@@ -239,7 +240,14 @@ function Before({ evening, games }: { evening: Evening; games: Game[] }) {
 
 /** Le soir même : la partie en cours, puis qui a gagné. */
 function Tonight({ evening, games }: { evening: Evening; games: Game[] }) {
-  const [asking, setAsking] = useState(false)
+  const here = useLocation()
+  // « Partie terminée », touché depuis la feuille de score.
+  const [asking, setAsking] = useState(Boolean(here.state?.finished))
+  const navigate = useNavigate()
+  // Sans cela, recharger la page reposerait la question.
+  useEffect(() => {
+    if (here.state?.finished) navigate(here.pathname, { replace: true, state: null })
+  }, [here, navigate])
   const save = useSavePlay(evening.slug)
   const undo = useUndoPlay(evening.slug)
   const slots = evening.plan?.slots ?? []
@@ -248,6 +256,7 @@ function Tonight({ evening, games }: { evening: Evening; games: Game[] }) {
   const slot = slots[at]
   const game = slot && gameOf(evening, slot.gameId)
   const last = evening.plays.at(-1)
+  const totals = game && evening.scores[game.id]?.totals
   const finish = (winnerId: string | null) => {
     if (game) save.mutate({ gameId: game.id, winnerId }, { onSettled: () => setAsking(false) })
   }
@@ -287,7 +296,19 @@ function Tonight({ evening, games }: { evening: Evening; games: Game[] }) {
             : 'Les jeux de la soirée'
         }
       />
-      {game && !asking && <Primary onClick={() => setAsking(true)}>Partie terminée</Primary>}
+      {game && !asking && (
+        <div className="flex flex-col gap-2.5">
+          <Primary onClick={() => setAsking(true)}>Partie terminée</Primary>
+          {evening.scores[game.id] && (
+            <Link
+              to={`/s/${evening.slug}/scores/${game.id}`}
+              className="flex h-13 items-center justify-center gap-2 rounded-full bg-hero-2 text-control text-white no-underline"
+            >
+              <PencilLine size={20} /> Noter les scores
+            </Link>
+          )}
+        </div>
+      )}
       {game && asking && (
         <div className="flex flex-col gap-2">
           <strong className="text-action">Qui a gagné ?</strong>
@@ -298,10 +319,11 @@ function Tonight({ evening, games }: { evening: Evening; games: Game[] }) {
                 type="button"
                 disabled={save.isPending}
                 onClick={() => finish(p.id)}
-                className="flex h-18 min-w-0 flex-col items-center justify-center gap-0.75 rounded-field bg-hero-2 px-1 text-label font-semibold text-white"
+                className="flex min-h-18 min-w-0 flex-col items-center justify-center gap-0.75 rounded-field bg-hero-2 px-1 py-1.5 text-label font-semibold text-white"
               >
                 <Pawn color={p.color} />
                 <span className="max-w-full truncate">{p.name}</span>
+                {totals?.[p.id] !== undefined && <strong className="text-control">{number(totals[p.id] ?? 0)}</strong>}
               </button>
             ))}
           </div>
