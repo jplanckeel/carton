@@ -1,4 +1,6 @@
-import { createBrowserRouter, Outlet, ScrollRestoration } from 'react-router'
+import { useEffect } from 'react'
+import { createBrowserRouter, Outlet, ScrollRestoration, useLocation } from 'react-router'
+import { NAME, publicPage } from './lib/site'
 import { AddGamePage } from './pages/add-game'
 import { BringPage } from './pages/bring'
 import { EveningIndex, EveningLayout } from './pages/evening'
@@ -6,6 +8,7 @@ import { EditEveningPage, NewEveningPage } from './pages/evening-form'
 import { GamePage } from './pages/game'
 import { GroupPage } from './pages/group'
 import { HomePage } from './pages/home'
+import { HowPage } from './pages/how'
 import { ReplyPage } from './pages/invitation'
 import { LibraryPage } from './pages/library'
 import { LoginPage } from './pages/login'
@@ -16,6 +19,10 @@ import { VotePage } from './pages/vote'
 import { Problem, SecondaryLink } from './ui/kit'
 
 function Root() {
+  const { pathname } = useLocation()
+  useEffect(() => {
+    document.title = publicPage(pathname)?.title ?? `${NAME}, vos soirées jeux`
+  }, [pathname])
   return (
     <>
       <Outlet />
@@ -39,6 +46,7 @@ export const router = createBrowserRouter([
       { path: '/connexion', element: <LoginPage /> },
       { path: '/bienvenue', element: <WelcomePage /> },
       { path: '/profil', element: <ProfilePage /> },
+      { path: '/comment-ca-marche', element: <HowPage /> },
       { path: '/confidentialite', element: <PrivacyPage /> },
       { path: '/jeux', element: <LibraryPage /> },
       { path: '/jeux/ajouter', element: <AddGamePage /> },

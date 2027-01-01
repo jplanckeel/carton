@@ -1,6 +1,7 @@
 // Dessine l'aperçu du lien affiché par WhatsApp, Messages, etc.
 import { fileURLToPath } from 'node:url'
 import { createCanvas, GlobalFonts, type SKRSContext2D } from '@napi-rs/canvas'
+import { NAME } from '../site.ts'
 
 const WIDTH = 1200
 const HEIGHT = 630
@@ -53,7 +54,7 @@ export function drawPreview({ kicker, title, detail }: Card): Promise<Buffer> {
   y += 2
   write(detail, 600, 38, '#D5CDF2', 560)
   y = HEIGHT - MARGIN - 6
-  write('Carton', 800, 54, '#FFC93C', 400)
+  write(NAME, 800, 54, '#FFC93C', 400)
   return canvas.encode('png')
 }
 

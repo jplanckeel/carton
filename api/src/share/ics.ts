@@ -1,3 +1,4 @@
+import { NAME } from '../site.ts'
 /** Une soirée prête à être ajoutée à un agenda. */
 export interface Invite {
   uid: string
@@ -17,7 +18,7 @@ export function toIcs(i: Invite): string {
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Carton//Soirees jeux//FR',
+    `PRODID:-//${NAME}//Soirees jeux//FR`,
     'CALSCALE:GREGORIAN',
     `METHOD:${i.cancelled ? 'CANCEL' : 'PUBLISH'}`,
     'BEGIN:VEVENT',

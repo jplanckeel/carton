@@ -2,6 +2,7 @@ import { LogOut, Plus, Trash2 } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
 import { useCreateGroup, useGroups, useLeave, useMe, useUpdateMe } from '@/lib/api'
+import { NAME } from '@/lib/site'
 import { plural } from '@/lib/text'
 import type { User } from '@/lib/types'
 import { Account, nextPath } from '@/ui/gate'
@@ -139,7 +140,7 @@ export function ProfilePage() {
                 <Trash2 size={20} /> Supprimer mon compte
               </Secondary>
               <Link to="/confidentialite" className="self-center p-3 font-semibold text-primary">
-                Ce que Carton garde sur toi
+                Ce que {NAME} garde sur toi
               </Link>
             </section>
           </Page>

@@ -1,4 +1,5 @@
 import { ArrowLeft } from 'lucide-react'
+import { NAME } from '@/lib/site'
 import { Page, RoundLink } from '@/ui/kit'
 
 const FACTS = [
@@ -28,7 +29,7 @@ const FACTS = [
 export function PrivacyPage() {
   return (
     <Page
-      title="Ce que Carton garde"
+      title={`Ce que ${NAME} garde`}
       back={
         <RoundLink to="/profil" label="Retour au profil">
           <ArrowLeft size={22} />

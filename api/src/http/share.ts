@@ -10,6 +10,7 @@ import { clientIp, getVisitor, limit, type Services } from './context.ts'
 import { bad } from './errors.ts'
 import { loadEvening, planInput } from './evening.ts'
 import { MINUTE } from './limit.ts'
+import { openGraph } from './seo.ts'
 
 const placeOf = (e: Event, host: string) => e.place || `Chez ${host}`
 const titleOf = (e: Event, host: string) => e.title || `Soirée jeux chez ${host}`
@@ -49,7 +50,7 @@ export function shareRoutes(s: Services) {
     })
     return c.body(ics, 200, {
       'Content-Type': 'text/calendar; charset=utf-8',
-      'Content-Disposition': 'inline; filename="soiree-carton.ics"',
+      'Content-Disposition': 'inline; filename="soiree-jeux.ics"',
       'Cache-Control': 'private, no-store',
     })
   })
@@ -73,31 +74,20 @@ export function shareRoutes(s: Services) {
   return app
 }
 
-/** Les balises lues par WhatsApp, Messages et les autres pour afficher un aperçu du lien. */
+/** Les balises d'aperçu d'une soirée. Jamais l'adresse. */
 export async function previewTags(s: Services, slug: string): Promise<string> {
   const e = await eventBySlug(s.db, slug)
   const host = await hostName(s.db, e)
   const when = spellDate(e.startsAt, e.tz)
   const url = `${s.config.baseUrl}/s/${e.slug}`
-  const tags = {
-    'og:type': 'website',
-    'og:site_name': 'Carton',
-    'og:locale': 'fr_FR',
-    'og:title': titleOf(e, host),
-    'og:description': e.cancelled
+  return openGraph({
+    title: titleOf(e, host),
+    description: e.cancelled
       ? 'Cette soirée est annulée.'
       : e.pickingDate
         ? 'Plusieurs dates sont proposées. Dis lesquelles te vont et choisis tes jeux, sans créer de compte.'
         : `${capital(when.weekday)} ${when.day} à ${when.hour}. Dis si tu viens et choisis tes jeux, sans créer de compte.`,
-    'og:url': url,
-    'og:image': `${url}/apercu.png?v=${e.sequence}`,
-    'og:image:width': '1200',
-    'og:image:height': '630',
-    'twitter:card': 'summary_large_image',
-  }
-  return Object.entries(tags)
-    .map(([name, value]) => `<meta property="${name}" content="${escapeHtml(value)}" />\n    `)
-    .join('')
+    url,
+    image: `${url}/apercu.png?v=${e.sequence}`,
+  })
 }
-
-const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)

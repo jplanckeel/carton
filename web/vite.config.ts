@@ -2,6 +2,7 @@ import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 import { defineConfig } from 'vitest/config'
+import { NAME } from '../api/src/site'
 
 const api = process.env.API_URL ?? 'http://localhost:8080'
 
@@ -9,12 +10,13 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    { name: 'nom-du-site', transformIndexHtml: (html) => html.replaceAll('%NOM%', NAME) },
     VitePWA({
       registerType: 'autoUpdate',
       injectRegister: 'script-defer',
       manifest: {
-        name: 'Carton',
-        short_name: 'Carton',
+        name: NAME,
+        short_name: NAME,
         description: 'Qui vient, à quoi on joue et qui ramène quoi',
         lang: 'fr',
         start_url: '/',
@@ -35,8 +37,8 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,woff2}'],
-        // L'agenda, l'aperçu et l'API viennent toujours du serveur.
-        navigateFallbackDenylist: [/^\/api\//, /\/agenda\.ics$/, /\/apercu\.png$/],
+        // L'agenda, l'aperçu, l'API et les fichiers pour les robots viennent toujours du serveur.
+        navigateFallbackDenylist: [/^\/api\//, /\/agenda\.ics$/, /\/apercu\.png$/, /^\/[^/]+\.(txt|xml)$/],
       },
     }),
   ],

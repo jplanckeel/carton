@@ -37,7 +37,8 @@ beforeEach(async (context) => {
   db = await openDb(DATABASE_URL)
 
   web = mkdtempSync(join(tmpdir(), 'carton-web-'))
-  writeFileSync(join(web, 'index.html'), '<head><!--apercu--></head>')
+  writeFileSync(join(web, 'index.html'), '<head><title>Carton</title><!--apercu--></head><div id="root"></div>')
+  writeFileSync(join(web, 'pages.json'), JSON.stringify({ '/': '<h1>Bienvenue</h1>' }))
   writeFileSync(join(web, 'favicon.svg'), '<svg/>')
   inbox = new Map()
   const app = createApp({
@@ -506,6 +507,43 @@ test('l’aperçu du lien et les pages de l’app', async () => {
     'If-Modified-Since': icon.headers.get('Last-Modified') ?? '',
   })
   expect(again.status).toBe(304)
+})
+
+test('les moteurs lisent les pages publiques, jamais les liens privés', async () => {
+  const robot = new Phone()
+  const home = await robot.raw('GET', '/')
+  expect(home.headers.get('X-Robots-Tag')).toBeNull()
+  const html = await home.text()
+  expect(html).toContain('<div id="root"><h1>Bienvenue</h1></div>')
+  expect(html).toContain('<link rel="canonical" href="https://carton.test/" />')
+  expect(html).toContain('"@type":"WebApplication"')
+  expect(html.match(/<title>/g)).toHaveLength(1)
+  expect(await robot.text('GET', '/comment-ca-marche')).toContain('href="https://carton.test/comment-ca-marche"')
+
+  const sitemap = await robot.text('GET', '/sitemap.xml')
+  expect(sitemap.match(/<loc>/g)).toHaveLength(3)
+  expect(sitemap).toContain('<loc>https://carton.test/confidentialite</loc>')
+  expect(await robot.text('GET', '/llms.txt')).toContain('https://carton.test/comment-ca-marche')
+  expect((await robot.raw('GET', '/apercu.png')).headers.get('Content-Type')).toBe('image/png')
+
+  // Interdire /s/ à tous empêcherait de lire « noindex » et casserait l'aperçu WhatsApp.
+  const [everyone = '', ai = ''] = (await robot.text('GET', '/robots.txt')).split('\n\n')
+  expect(everyone).not.toContain('Disallow')
+  expect(ai).toContain('GPTBot')
+  expect(ai).toContain('Disallow: /s/')
+  expect(ai).toContain('Disallow: /g/')
+
+  const host = new Phone()
+  await host.login('a@example.fr', 'Zoé')
+  const { slug } = await host.json<Evening>('POST', '/api/events', night(), 201)
+  const secret = [`/s/${slug}`, `/s/${slug}/vote`, `/s/${slug}/apercu.png`, `/s/${slug}/agenda.ics`, '/g/abc']
+  for (const path of [...secret, '/s/inconnu/apercu.png', '/api/config', '/connexion', '/jeux', '/rien', '/index.html'])
+    expect((await robot.raw('GET', path)).headers.get('X-Robots-Tag'), path).toBe('noindex')
+  await robot.text('GET', '/pages.json', undefined, 404)
+
+  // Une personne connue ne voit pas passer l'accueil des nouveaux, ni l'app installée.
+  expect(await host.text('GET', '/')).not.toContain('Bienvenue')
+  expect(await robot.text('GET', '/index.html')).not.toContain('Bienvenue')
 })
 
 test('les groupes partagent leurs jeux, et rien ne fuit avant', async () => {

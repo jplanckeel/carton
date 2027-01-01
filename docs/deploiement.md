@@ -26,6 +26,8 @@ Pour déployer une version publiée plutôt que compiler sur le serveur : `git t
 
 WhatsApp garde les aperçus en mémoire : après un changement de date, l'ancien peut rester affiché un moment. Le lien, lui, est toujours à jour.
 
+Pour apparaître dans les moteurs de recherche, suis ensuite [referencement.md](referencement.md).
+
 ## 4. Les sauvegardes
 
 Tout est dans PostgreSQL. Dokploy sauvegarde les bases qu'il gère lui-même ; pour celle du fichier Compose, programme une tâche :

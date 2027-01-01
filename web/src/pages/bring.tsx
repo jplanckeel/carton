@@ -1,6 +1,7 @@
 import { X } from 'lucide-react'
 import { Navigate, useNavigate } from 'react-router'
 import { useOwnGame } from '@/lib/api'
+import { NAME } from '@/lib/site'
 import { minutes, range } from '@/lib/text'
 import type { Evening, Game } from '@/lib/types'
 import { Cover } from '@/ui/cover'
@@ -45,7 +46,7 @@ function Bring({ evening }: { evening: Evening }) {
           </ul>
         ) : (
           <p className="text-lg text-sec">
-            Propose tes jeux, tout le monde pourra voter. Carton te dira lesquels prendre.
+            Propose tes jeux, tout le monde pourra voter. {NAME} te dira lesquels prendre.
           </p>
         )
       }
