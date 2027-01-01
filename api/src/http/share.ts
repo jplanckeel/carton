@@ -5,8 +5,9 @@ import { isComing } from '../domain/rules.ts'
 import { capital, spellDate } from '../share/date.ts'
 import { toIcs } from '../share/ics.ts'
 import { drawPreview } from '../share/preview.ts'
-import { type Event, eventBySlug, hostName } from '../store/events.ts'
+import { type Event, eventBySlug, eventDates, hostName } from '../store/events.ts'
 import { clientIp, getVisitor, limit, type Services } from './context.ts'
+import { bad } from './errors.ts'
 import { loadEvening, planInput } from './evening.ts'
 import { MINUTE } from './limit.ts'
 
@@ -21,6 +22,7 @@ export function shareRoutes(s: Services) {
   app.get('/s/:slug/agenda.ics', async (c) => {
     const visitor = await getVisitor(c, s)
     const event = await eventBySlug(db, c.req.param('slug'))
+    if (event.pickingDate) throw bad('La date n’est pas encore choisie.')
     const l = await loadEvening(db, event, visitor)
     const host = await hostName(db, event)
     const url = `${s.config.baseUrl}/s/${event.slug}`
@@ -58,11 +60,12 @@ export function shareRoutes(s: Services) {
     const host = await hostName(db, event)
     limit(s, `preview:${clientIp(c, s)}`, 60, MINUTE)
     const when = spellDate(event.startsAt, event.tz)
+    const choices = event.pickingDate ? (await eventDates(db, event.id)).length : 0
     const png = await drawPreview({
       kicker: event.cancelled ? 'Soirée annulée' : `${host} t’invite à jouer`,
       // « Vendredi » puis « 15 janvier », sans couper la date.
-      title: `${capital(when.weekday)} ${when.day.replaceAll(' ', '\u00a0')}`,
-      detail: `${placeOf(event, host)}, à ${when.hour}`,
+      title: choices ? 'Quel soir t’arrange\u00a0?' : `${capital(when.weekday)} ${when.day.replaceAll(' ', '\u00a0')}`,
+      detail: `${placeOf(event, host)}, ${choices ? `${choices} dates au choix` : `à ${when.hour}`}`,
     })
     return c.body(new Uint8Array(png), 200, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=3600' })
   })
@@ -83,7 +86,9 @@ export async function previewTags(s: Services, slug: string): Promise<string> {
     'og:title': titleOf(e, host),
     'og:description': e.cancelled
       ? 'Cette soirée est annulée.'
-      : `${capital(when.weekday)} ${when.day} à ${when.hour}. Dis si tu viens et choisis tes jeux, sans créer de compte.`,
+      : e.pickingDate
+        ? 'Plusieurs dates sont proposées. Dis lesquelles te vont et choisis tes jeux, sans créer de compte.'
+        : `${capital(when.weekday)} ${when.day} à ${when.hour}. Dis si tu viens et choisis tes jeux, sans créer de compte.`,
     'og:url': url,
     'og:image': `${url}/apercu.png?v=${e.sequence}`,
     'og:image:width': '1200',

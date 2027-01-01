@@ -202,6 +202,8 @@ export interface Reply {
   color: string
   answer: Answer
   moods: Kind[]
+  /** Date proposée -> réponse, quand le vote est ouvert. */
+  dates?: Record<string, Vote>
 }
 
 export const useUpdateEvening = (slug: string) =>
@@ -218,6 +220,15 @@ export const useReply = (slug: string) =>
     'POST',
     () => '/rsvp',
     (i) => i,
+  )
+
+/** L'hôte retient une des dates proposées. */
+export const usePickDate = (slug: string) =>
+  useEveningAction<string>(
+    slug,
+    'PUT',
+    () => '/date',
+    (dateId) => ({ dateId }),
   )
 
 export const useVotes = (slug: string) =>

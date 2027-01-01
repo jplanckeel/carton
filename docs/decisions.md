@@ -18,6 +18,14 @@ Le prix : sans envoi d'email, personne n'entre. Le serveur refuse donc de démar
 
 Sinon, tout le monde suit les deux premiers. Le contrôle est dans l'API.
 
+## L'hôte choisit la date, pas le vote
+
+Carton met en avant la date qui arrange le plus de monde, et l'hôte la confirme ou en prend une autre. Une date automatique pourrait tomber avant que tout le monde ait répondu, ou un soir sans la personne qu'on voulait voir.
+
+Une fois la date choisie, chacun garde la réponse donnée pour ce jour-là : oui vient, peut-être hésite, non ne vient pas.
+
+Le prix : si l'hôte oublie de trancher, la soirée n'a pas de date.
+
 ## Un lien WhatsApp plutôt que l'API WhatsApp Business
 
 `wa.me` ouvre WhatsApp avec le message prêt, et la personne choisit à qui l'envoyer. C'est gratuit, sans validation de Meta, et rien ne part sans elle.

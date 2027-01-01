@@ -4,12 +4,13 @@ import { Navigate, useNavigate } from 'react-router'
 import { useMe, useReply } from '@/lib/api'
 import { day, hour } from '@/lib/dates'
 import { list, plural } from '@/lib/text'
-import type { Answer, Evening, Kind } from '@/lib/types'
+import type { Answer, Evening, Kind, Vote } from '@/lib/types'
 import { Box } from '@/ui/box'
 import { Field, Primary, RoundLink, useToast } from '@/ui/kit'
 import { PAWN_COLORS, Pawn } from '@/ui/pawn'
 import { PawnPicker } from '@/ui/pawn-picker'
 import { CalendarSheet } from '@/ui/share'
+import { DateChoices, DateList } from './dates'
 import { useCurrentEvening } from './evening'
 
 // Trois boîtes dessinées : tant qu'on n'a pas répondu, les vrais jeux restent secrets.
@@ -60,7 +61,7 @@ export function InvitationPage({ evening }: { evening: Evening }) {
   const reply = useReply(evening.slug)
   const [declining, setDeclining] = useState(false)
   const [name, setName] = useState(evening.me?.name ?? me.data?.name ?? '')
-  const d = day(evening.startsAt, evening.tz)
+  const d = evening.dates ? { weekday: 'Quel soir', date: 't’arrange ?' } : day(evening.startsAt, evening.tz)
   const coming = evening.participants.filter((p) => (p.answer === 'yes' || p.answer === 'maybe') && !p.host)
   const declined = evening.me?.answer === 'no'
 
@@ -104,9 +105,15 @@ export function InvitationPage({ evening }: { evening: Evening }) {
           </div>
         </div>
         <ul className="flex flex-col gap-2 text-lg font-medium">
-          <li className="flex items-center gap-2.5">
-            <Clock size={22} /> De {hour(evening.startsAt, evening.tz)} à {hour(evening.endsAt, evening.tz)}
-          </li>
+          {evening.dates ? (
+            <li className="mb-1.5">
+              <DateList dates={evening.dates} tz={evening.tz} />
+            </li>
+          ) : (
+            <li className="flex items-center gap-2.5">
+              <Clock size={22} /> De {hour(evening.startsAt, evening.tz)} à {hour(evening.endsAt, evening.tz)}
+            </li>
+          )}
           <li className="flex items-center gap-2.5">
             <House size={22} /> {evening.place || `Chez ${evening.hostName}`}
           </li>
@@ -118,9 +125,11 @@ export function InvitationPage({ evening }: { evening: Evening }) {
                 ))}
               </span>
               <span className="pl-1">
-                {coming.length > 3
-                  ? `${plural(coming.length, 'personne vient', 'personnes viennent')}`
-                  : `${list(coming.map((p) => p.name))} ${coming.length > 1 ? 'viennent' : 'vient'}`}
+                {evening.dates
+                  ? plural(coming.length, 'personne a déjà répondu', 'personnes ont déjà répondu')
+                  : coming.length > 3
+                    ? `${plural(coming.length, 'personne vient', 'personnes viennent')}`
+                    : `${list(coming.map((p) => p.name))} ${coming.length > 1 ? 'viennent' : 'vient'}`}
               </span>
             </li>
           )}
@@ -146,9 +155,15 @@ export function InvitationPage({ evening }: { evening: Evening }) {
             </form>
           ) : (
             <>
-              {declined && <p className="text-lg font-semibold">Tu as répondu que tu ne venais pas.</p>}
+              {declined && (
+                <p className="text-lg font-semibold">
+                  {evening.dates && evening.me?.dated
+                    ? 'Aucune de ces dates ne te va. Si ça change, redonne tes dates.'
+                    : 'Tu as répondu que tu ne venais pas.'}
+                </p>
+              )}
               <Primary onClick={() => navigate(`/s/${evening.slug}/reponse`)}>
-                {declined ? 'Finalement, je viens' : 'Je viens'}
+                {evening.dates ? 'Donner mes dates' : declined ? 'Finalement, je viens' : 'Je viens'}
               </Primary>
               {!declined && (
                 <button
@@ -188,6 +203,8 @@ export function ReplyPage() {
   const [picked, setPicked] = useState<string | null>(null)
   const [typed, setTyped] = useState<string | null>(null)
   const [moods, setMoods] = useState<Kind[]>(me?.moods ?? [])
+  const [dates, setDates] = useState<Record<string, Vote>>(me?.dates ?? {})
+  const [missing, setMissing] = useState(false)
   const [calendar, setCalendar] = useState<Evening | null>(null)
   const color = picked ?? (wanted && !taken[wanted] ? wanted : free)
   const name = typed ?? me?.name ?? user.data?.name ?? ''
@@ -197,16 +214,22 @@ export function ReplyPage() {
 
   const next = (e: Evening) =>
     navigate(e.candidates.length > 0 && !e.me?.voted ? `/s/${e.slug}/vote` : `/s/${e.slug}`, { replace: true })
-  const send = (answer: Answer) =>
+  const send = (answer: Answer) => {
+    // Une date retirée entre-temps par l'hôte ne part pas.
+    const known = evening.dates?.filter((d) => dates[d.id] !== undefined).map((d) => [d.id, dates[d.id] as Vote])
+    const incomplete = answer !== 'no' && known !== undefined && known.length < (evening.dates?.length ?? 0)
+    setMissing(incomplete)
+    if (incomplete) return
     reply.mutate(
-      { name, color, answer, moods },
+      { name, color, answer, moods, ...(known && answer !== 'no' && { dates: Object.fromEntries(known) }) },
       {
         onSuccess: (e) => {
-          if (answer === 'no' || already) navigate(`/s/${e.slug}`, { replace: true })
+          if (e.me?.answer === 'no' || already) navigate(`/s/${e.slug}`, { replace: true })
           else setCalendar(e)
         },
       },
     )
+  }
 
   return (
     <main className="flex min-h-dvh flex-col bg-hero text-white">
@@ -238,6 +261,14 @@ export function ReplyPage() {
             required
             autoComplete="given-name"
           />
+          {evening.dates && (
+            <>
+              <span className="text-xl font-bold">Quel soir t’arrange ?</span>
+              <div className="-mt-1">
+                <DateChoices dates={evening.dates} tz={evening.tz} value={dates} onChange={setDates} />
+              </div>
+            </>
+          )}
           <span className="text-xl font-bold">Ce soir-là, tu as envie de…</span>
           {/* biome-ignore lint/a11y/useSemanticElements: un fieldset casserait la grille */}
           <div role="group" aria-label="Tes envies" className="-mt-1 grid grid-cols-3 gap-2">
@@ -257,24 +288,26 @@ export function ReplyPage() {
               )
             })}
           </div>
-          {reply.error && (
+          {(missing || reply.error) && (
             <p role="alert" className="font-semibold">
-              {reply.error.message}
+              {missing ? 'Réponds pour chaque date proposée.' : reply.error?.message}
             </p>
           )}
           <div className="mt-auto flex flex-col gap-1 pt-3">
             <Primary type="submit" disabled={reply.isPending}>
-              {already ? 'Enregistrer' : 'Je viens'}
+              {already ? 'Enregistrer' : evening.dates ? 'Envoyer mes dates' : 'Je viens'}
             </Primary>
-            <div className="grid grid-cols-2">
-              <button
-                type="button"
-                disabled={reply.isPending || !name.trim()}
-                onClick={() => send('maybe')}
-                className="h-12 font-bold disabled:opacity-50"
-              >
-                Peut-être
-              </button>
+            <div className="grid auto-cols-fr grid-flow-col">
+              {!evening.dates && (
+                <button
+                  type="button"
+                  disabled={reply.isPending || !name.trim()}
+                  onClick={() => send('maybe')}
+                  className="h-12 font-bold disabled:opacity-50"
+                >
+                  Peut-être
+                </button>
+              )}
               <button
                 type="button"
                 disabled={reply.isPending || !name.trim()}
@@ -305,19 +338,25 @@ function Confirmed({ evening, onNext }: { evening: Evening; onNext: () => void }
           <Pawn color={evening.me?.color ?? '#FFC93C'} size={210} />
         </div>
         <h2 className="text-[44px] leading-[0.95] font-extrabold tracking-[-0.03em]">
-          À {d.weekday.toLowerCase()}, {evening.me?.name}
+          {evening.dates ? 'C’est noté' : `À ${d.weekday.toLowerCase()}`}, {evening.me?.name}
         </h2>
         <p className="mt-3 text-lg">
-          {evening.hostName} t’attend le {d.date} à {hour(evening.startsAt, evening.tz)}.
+          {evening.dates
+            ? `${evening.hostName} choisira la date. Reviens par le même lien pour la voir et la mettre dans ton agenda.`
+            : `${evening.hostName} t’attend le ${d.date} à ${hour(evening.startsAt, evening.tz)}.`}
           {evening.address && ` C’est au ${evening.address}.`}
         </p>
-        <button
-          type="button"
-          onClick={() => setSheet(true)}
-          className="mt-6 mb-2.5 flex h-15 items-center justify-center gap-2.5 rounded-full bg-hero-2 text-[19px] font-bold text-white"
-        >
-          <CalendarPlus size={22} /> Ajouter à mon agenda
-        </button>
+        {evening.dates ? (
+          <div className="h-6" />
+        ) : (
+          <button
+            type="button"
+            onClick={() => setSheet(true)}
+            className="mt-6 mb-2.5 flex h-15 items-center justify-center gap-2.5 rounded-full bg-hero-2 text-[19px] font-bold text-white"
+          >
+            <CalendarPlus size={22} /> Ajouter à mon agenda
+          </button>
+        )}
         <Primary onClick={onNext}>{vote ? 'Choisir mes jeux' : 'Voir la soirée'}</Primary>
       </div>
       {sheet && <CalendarSheet evening={evening} onClose={() => setSheet(false)} />}

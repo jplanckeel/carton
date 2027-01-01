@@ -18,7 +18,7 @@ Un seul programme sert tout : l'API, les liens de partage et l'app compilée. Il
 | --- | --- |
 | `api/src/main.ts` | démarrage ; `main.ts demo` remplit la base, `main.ts health` sert de sonde |
 | `api/src/types.ts` | formes des réponses, partagées avec l'app |
-| `api/src/domain` | les règles : programme, sacs, nombre de joueurs. Ni base ni web |
+| `api/src/domain` | les règles : programme, sacs, nombre de joueurs, meilleure date. Ni base ni web |
 | `api/src/store` | requêtes SQL et migrations, appliquées au démarrage |
 | `api/src/http` | routes, comptes, invités, limites, service de l'app |
 | `api/src/share` | fichier d'agenda et image d'aperçu |
@@ -46,6 +46,12 @@ La base ne garde que l'empreinte des cookies et des codes, jamais leur valeur.
 5. **Répartir** : chercher le plus petit groupe d'invités qui possède tous les jeux absents de chez l'hôte.
 
 L'hôte peut remplacer un jeu ; son choix est gardé et seul ce qui devient impossible est complété. À la première partie terminée, le programme se fige.
+
+## Le choix de la date
+
+Tant que le vote est ouvert, `events.picking_date` est vrai, les choix sont dans `event_dates`, et `starts_at` porte la première date, à titre provisoire. L'API renvoie `dates`, qui vaut `null` dès que la date est fixée. Il n'y a alors ni agenda, ni programme à l'écran, et l'adresse reste cachée aux invités.
+
+`bestDate` désigne la favorite : un oui vaut 2, un peut-être 1, puis le plus de oui, puis la date la plus proche.
 
 ## Rafraîchissement
 

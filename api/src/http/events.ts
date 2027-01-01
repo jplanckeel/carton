@@ -3,6 +3,7 @@ import { getCookie } from 'hono/cookie'
 import { z } from 'zod'
 import { alternatives, buildPlan } from '../domain/planner.ts'
 import { ANSWERS, isComing, KINDS, PAWN_COLORS } from '../domain/rules.ts'
+import { transaction } from '../store/db.ts'
 import * as events from '../store/events.ts'
 import { isMember } from '../store/groups.ts'
 import type { Answer, Kind } from '../types.ts'
@@ -29,6 +30,7 @@ import { DAY, HOUR, MINUTE } from './limit.ts'
 
 const MAX_PEOPLE = 40
 const MAX_PLAN = 6
+const MAX_DATES = 8
 
 const date = z.iso.datetime({ offset: true }).transform((s) => new Date(s))
 
@@ -38,6 +40,7 @@ const eventBody = z.strictObject({
   address: z.string().optional(),
   startsAt: date.optional(),
   endsAt: date.optional(),
+  dates: z.array(z.strictObject({ startsAt: date, endsAt: date })).optional(),
   tz: z.string().optional(),
   expectedPlayers: z.int().optional(),
   maxGameMin: z.int().optional(),
@@ -56,21 +59,42 @@ function isTimeZone(tz: string): boolean {
   }
 }
 
+/** Les dates soumises au vote, de la plus proche à la plus lointaine. */
+function checkDates(input: z.output<typeof eventBody>): events.Dates {
+  if (!input.dates) return input.startsAt || input.endsAt ? null : undefined
+  const dates = [...input.dates].sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime())
+  if (dates.length < 2 || dates.length > MAX_DATES) throw bad(`Propose entre 2 et ${MAX_DATES} dates.`)
+  if (dates.some((d, i) => d.startsAt.getTime() === dates[i + 1]?.startsAt.getTime()))
+    throw bad('Tu proposes deux fois la même date.')
+  for (const d of dates) checkSpan(d)
+  return dates
+}
+
+function checkSpan({ startsAt, endsAt }: events.DateChoice) {
+  const length = endsAt.getTime() - startsAt.getTime()
+  if (length < 30 * MINUTE || length > DAY) throw bad('La soirée doit durer entre 30 minutes et 24 heures.')
+}
+
+const isPast = (d: Date) => d.getTime() < Date.now() - HOUR
+
 /** Vérifie les réglages reçus ; ce qui manque vient de la soirée actuelle. */
-function checkSettings(input: z.output<typeof eventBody>, current?: events.EventSettings): events.EventSettings {
+function checkSettings(
+  input: z.output<typeof eventBody>,
+  current?: events.EventSettings,
+  first?: events.DateChoice,
+): events.EventSettings {
   const title = (input.title ?? current?.title ?? '').trim()
   const place = (input.place ?? current?.place ?? '').trim()
   const address = (input.address ?? current?.address ?? '').trim()
-  const startsAt = input.startsAt ?? current?.startsAt
-  const endsAt = input.endsAt ?? current?.endsAt
+  const startsAt = first?.startsAt ?? input.startsAt ?? current?.startsAt
+  const endsAt = first?.endsAt ?? input.endsAt ?? current?.endsAt
   const tz = input.tz ?? current?.tz ?? ''
   const expectedPlayers = input.expectedPlayers ?? current?.expectedPlayers ?? 0
   const maxGameMin = input.maxGameMin ?? current?.maxGameMin ?? 0
   const kinds = input.kinds ?? current?.kinds ?? []
 
   if (!startsAt || !endsAt) throw bad('Il manque la date ou l’heure.')
-  const length = endsAt.getTime() - startsAt.getTime()
-  if (length < 30 * MINUTE || length > DAY) throw bad('La soirée doit durer entre 30 minutes et 24 heures.')
+  checkSpan({ startsAt, endsAt })
   if (expectedPlayers < 2 || expectedPlayers > 20) throw bad('Il faut entre 2 et 20 joueurs.')
   if (maxGameMin < 5 || maxGameMin > 1440) throw bad('Vérifie la durée maximale d’une partie.')
   if (!isTimeZone(tz)) throw bad('Le fuseau horaire est inconnu.')
@@ -101,6 +125,8 @@ const personBody = z.strictObject({
   moods: z.array(z.string()).default([]),
 })
 
+const replyBody = personBody.extend({ dates: z.record(z.string(), z.int()).default({}) })
+
 const addedPersonBody = personBody.extend({
   color: z.string().default(PAWN_COLORS[0]),
   answer: z.string().default('yes'),
@@ -120,6 +146,18 @@ function freeColor(want: string, people: events.Participant[], except?: string):
   const taken = new Set(people.filter((p) => p.id !== except && p.answer !== 'no').map((p) => p.color))
   if (!taken.has(want)) return want
   return PAWN_COLORS.find((color) => !taken.has(color)) ?? want // plus de huit joueurs : les couleurs se répètent
+}
+
+/** Vérifie les réponses sur les dates : il en faut une pour chaque date proposée. */
+function checkDateVotes(l: Loaded, answer: Answer, input: Record<string, number>): [dateId: string, value: number][] {
+  const votes = Object.entries(input)
+  if (votes.length > 0 && !l.event.pickingDate) throw bad('La date vient d’être choisie. Recharge la page.')
+  if (votes.some(([, v]) => v < 0 || v > 2)) throw bad('Cette réponse n’existe pas.')
+  if (votes.some(([id]) => !l.dates.some((d) => d.id === id)))
+    throw bad('Une des dates n’est plus proposée. Recharge la page.')
+  if (answer === 'no' || l.isHost) return []
+  if (votes.length < l.dates.length) throw bad('Réponds pour chaque date proposée.')
+  return votes
 }
 
 export function eventRoutes(s: Services) {
@@ -155,12 +193,13 @@ export function eventRoutes(s: Services) {
     const user = await getUser(c, s)
     if (!user.name) throw bad('Dis-nous d’abord ton prénom dans ton profil.')
     const input = await readBody(c, eventBody)
-    const settings = checkSettings(input)
-    if (settings.startsAt.getTime() < Date.now() - HOUR) throw bad('Cette date est déjà passée.')
+    const dates = checkDates(input)
+    const settings = checkSettings(input, undefined, dates?.[0])
+    if (isPast(settings.startsAt)) throw bad('Cette date est déjà passée.')
     limit(s, `event:${user.id}`, 30, DAY)
     const groupId = input.groupId ?? null
     if (groupId !== null && !(await isMember(db, groupId, user.id))) throw notFound()
-    const event = await events.createEvent(db, { ...settings, slug: newSlug(), groupId }, user)
+    const event = await events.createEvent(db, { ...settings, slug: newSlug(), groupId }, user, dates)
     return c.json(await view(event, { user, guest: null }), 201)
   })
 
@@ -168,8 +207,22 @@ export function eventRoutes(s: Services) {
 
   app.patch('/events/:slug', async (c) => {
     const l = await loadAsHost(c)
-    const settings = checkSettings(await readBody(c, eventBody), l.event)
-    return c.json(await view(await events.updateEvent(db, l.event.id, settings), l.visitor))
+    const input = await readBody(c, eventBody)
+    const dates = checkDates(input)
+    const settings = checkSettings(input, l.event, dates?.[0])
+    return c.json(await view(await events.updateEvent(db, l.event, settings, dates), l.visitor))
+  })
+
+  // L'hôte retient une des dates proposées : le vote se ferme.
+  app.put('/events/:slug/date', async (c) => {
+    const l = await loadAsHost(c)
+    const { dateId } = await readBody(c, z.strictObject({ dateId: z.string() }))
+    const choice = l.dates.find((d) => d.id === dateId)
+    if (l.event.cancelled) throw cancelled()
+    if (!choice) throw bad('Cette date n’est plus proposée. Recharge la page.')
+    if (isPast(choice.startsAt)) throw bad('Cette date est déjà passée.')
+    const settings = { ...l.event, startsAt: choice.startsAt, endsAt: choice.endsAt }
+    return c.json(await view(await events.updateEvent(db, l.event, settings, null), l.visitor))
   })
 
   app.delete('/events/:slug', async (c) => {
@@ -181,27 +234,41 @@ export function eventRoutes(s: Services) {
   // La réponse d'un invité. Sans compte, un cookie permet de le reconnaître
   // quand il revient par le même lien.
   app.post('/events/:slug/rsvp', async (c) => {
-    const { event, people, me, hostId, visitor } = await load(c)
+    const l = await load(c)
+    const { event, people, me, hostId, visitor } = l
     if (event.cancelled) throw cancelled()
-    const reply = checkPerson(await readBody(c, personBody))
+    const body = await readBody(c, replyBody)
+    const reply = checkPerson(body)
     if (reply.answer === 'pending') throw bad('Choisis une réponse.')
+    const dateVotes = checkDateVotes(l, reply.answer, body.dates)
+    // Aucune date ne convient : la personne ne vient pas, et l'hôte sait pourquoi.
+    if (dateVotes.length > 0 && dateVotes.every(([, v]) => v === 0)) reply.answer = 'no'
     const color = freeColor(reply.color, people, me?.id)
+    const add = (who: Pick<Visitor, 'guest'> & { userId: string | null }) =>
+      transaction(db, async (tx) => {
+        const id = await events.addParticipant(tx, event.id, { ...reply, color, userId: who.userId }, who.guest)
+        await events.saveDateVotes(tx, id, dateVotes)
+      })
 
     if (me) {
       if (me.id === hostId && reply.answer !== 'yes') throw bad('Tu reçois : pour ne plus venir, annule la soirée.')
-      await events.updateParticipant(db, { ...reply, id: me.id, color })
+      await transaction(db, async (tx) => {
+        await events.updateParticipant(tx, { ...reply, id: me.id, color })
+        // Une date déjà fixée garde les réponses du vote, sauf pour qui ne vient plus.
+        if (event.pickingDate || reply.answer === 'no') await events.saveDateVotes(tx, me.id, dateVotes)
+      })
       return c.json(await view(event, visitor))
     }
 
     limit(s, `rsvp:${clientIp(c, s)}`, 40, HOUR)
     if (people.length >= MAX_PEOPLE) throw bad('Cette soirée est complète.')
     if (visitor.user) {
-      await events.addParticipant(db, event.id, { ...reply, color, userId: visitor.user.id })
+      await add({ userId: visitor.user.id, guest: null })
       return c.json(await view(event, visitor))
     }
     const token = getCookie(c, GUEST.name) || newToken()
     const guest = hash(token)
-    await events.addParticipant(db, event.id, { ...reply, color, userId: null }, guest)
+    await add({ userId: null, guest })
     putCookie(c, s, GUEST, token)
     return c.json(await view(event, { user: null, guest }))
   })
@@ -262,6 +329,7 @@ export function eventRoutes(s: Services) {
 
   app.put('/events/:slug/plays/:game', async (c) => {
     const l = await loadAsGuest(c)
+    if (l.event.pickingDate) throw bad('Choisissez d’abord la date de la soirée.')
     const gameId = c.req.param('game')
     const { winnerId } = await readBody(c, z.strictObject({ winnerId: z.string().nullable().default(null) }))
     if (winnerId !== null) findPerson(l, winnerId)

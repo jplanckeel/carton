@@ -1,4 +1,4 @@
-import { ArrowLeft, Minus, Plus, Trash2, X } from 'lucide-react'
+import { ArrowLeft, CalendarPlus, Minus, Plus, Trash2, X } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router'
 import {
@@ -12,20 +12,27 @@ import {
 } from '@/lib/api'
 import { deviceTz, inputs, nextFriday, span } from '@/lib/dates'
 import { KINDS, minutes } from '@/lib/text'
-import type { Evening, EveningInput, Group, Kind } from '@/lib/types'
+import type { DateSpan, Evening, EveningInput, Group, Kind } from '@/lib/types'
 import { Cover } from '@/ui/cover'
 import { Account } from '@/ui/gate'
 import { Field, Page, Primary, Round, RoundLink, Secondary, Segmented, Sheet, useToast } from '@/ui/kit'
 import { PAWN_COLORS, Pawn } from '@/ui/pawn'
 import { useCurrentEvening } from './evening'
 
+interface Slot {
+  /** Repère stable pour l'affichage. */
+  key: number
+  date: string
+  from: string
+  to: string
+}
+
 interface Form {
   title: string
   place: string
   address: string
-  date: string
-  from: string
-  to: string
+  /** Une date fixée, ou plusieurs soumises au vote. */
+  slots: Slot[]
   players: number
   max: number
   kinds: Kind[]
@@ -33,15 +40,17 @@ interface Form {
 }
 
 const TIMES = [30, 45, 60, 120]
+const MAX_DATES = 8
 
 function toInput(f: Form, tz: string): EveningInput | null {
-  const when = span(f.date, f.from, f.to)
-  if (!when) return null
+  const spans = f.slots.map((s) => span(s.date, s.from, s.to)).filter((s): s is DateSpan => s !== null)
+  const [first] = spans
+  if (!first || spans.length < f.slots.length) return null
   return {
     title: f.title,
     place: f.place,
     address: f.address,
-    ...when,
+    ...(spans.length > 1 ? { dates: spans } : first),
     tz,
     expectedPlayers: f.players,
     maxGameMin: f.max,
@@ -49,23 +58,80 @@ function toInput(f: Form, tz: string): EveningInput | null {
   }
 }
 
+/** Le lendemain, aux mêmes heures : il ne reste souvent que le jour à changer. */
+function nextSlot(slots: Slot[]): Slot {
+  const last = [...slots].sort((a, b) => a.date.localeCompare(b.date)).at(-1)
+  const d = new Date(`${last?.date}T12:00`)
+  d.setDate(d.getDate() + 1)
+  return {
+    key: Math.max(...slots.map((s) => s.key)) + 1,
+    date: Number.isNaN(d.getTime()) ? '' : inputs(d).date,
+    from: last?.from ?? '20:00',
+    to: last?.to ?? '23:30',
+  }
+}
+
+function Slots({ slots, onChange }: { slots: Slot[]; onChange: (slots: Slot[]) => void }) {
+  const several = slots.length > 1
+  const change = (key: number, more: Partial<Slot>) =>
+    onChange(slots.map((s) => (s.key === key ? { ...s, ...more } : s)))
+  return (
+    <>
+      {slots.map((s, i) => (
+        // biome-ignore lint/a11y/useSemanticElements: un fieldset casserait la grille
+        <div
+          key={s.key}
+          role="group"
+          aria-label={several ? `Date ${i + 1}` : 'Date et heures'}
+          className="grid grid-cols-2 gap-2"
+        >
+          <div className="col-span-2 flex items-center gap-2">
+            <Field
+              label={several ? `Date ${i + 1}` : 'Date'}
+              type="date"
+              value={s.date}
+              onChange={(e) => change(s.key, { date: e.target.value })}
+              required
+              className="flex-1"
+            />
+            {several && (
+              <Round label={`Retirer la date ${i + 1}`} onClick={() => onChange(slots.filter((x) => x !== s))}>
+                <X size={20} />
+              </Round>
+            )}
+          </div>
+          <Field
+            label="Début"
+            type="time"
+            value={s.from}
+            onChange={(e) => change(s.key, { from: e.target.value })}
+            required
+          />
+          <Field
+            label="Fin"
+            type="time"
+            value={s.to}
+            onChange={(e) => change(s.key, { to: e.target.value })}
+            required
+          />
+        </div>
+      ))}
+      {slots.length < MAX_DATES && (
+        <Secondary onClick={() => onChange([...slots, nextSlot(slots)])}>
+          <CalendarPlus size={20} /> Proposer une autre date
+        </Secondary>
+      )}
+      {several && <p className="-mt-1 text-sec">Les invités votent, puis tu choisis la date.</p>}
+    </>
+  )
+}
+
 function Fields({ form, set, groups }: { form: Form; set: (more: Partial<Form>) => void; groups?: Group[] }) {
   const pawns = Math.max(8, form.players)
   const times = TIMES.includes(form.max) ? TIMES : [...TIMES, form.max].sort((a, b) => a - b)
   return (
     <>
-      <div className="grid grid-cols-2 gap-2">
-        <Field
-          label="Date"
-          type="date"
-          value={form.date}
-          onChange={(e) => set({ date: e.target.value })}
-          required
-          className="col-span-2"
-        />
-        <Field label="Début" type="time" value={form.from} onChange={(e) => set({ from: e.target.value })} required />
-        <Field label="Fin" type="time" value={form.to} onChange={(e) => set({ to: e.target.value })} required />
-      </div>
+      <Slots slots={form.slots} onChange={(slots) => set({ slots })} />
       <Field
         label="Chez qui, ou dans quel lieu"
         placeholder="Chez toi"
@@ -199,9 +265,7 @@ function NewEvening() {
       title: '',
       place: '',
       address: '',
-      date: start.date,
-      from: start.time,
-      to: '23:30',
+      slots: [{ key: 0, date: start.date, from: start.time, to: '23:30' }],
       players: 6,
       max: 60,
       kinds: [],
@@ -287,14 +351,15 @@ function EditEvening({ evening }: { evening: Evening }) {
   const [confirm, setConfirm] = useState<'cancel' | 'delete' | null>(null)
   const [error, setError] = useState('')
   const [form, setForm] = useState<Form>(() => {
-    const start = inputs(new Date(evening.startsAt))
+    const slots = (evening.dates ?? [evening]).map((d, key) => {
+      const start = inputs(new Date(d.startsAt))
+      return { key, date: start.date, from: start.time, to: inputs(new Date(d.endsAt)).time }
+    })
     return {
       title: evening.title,
       place: evening.place,
       address: evening.address,
-      date: start.date,
-      from: start.time,
-      to: inputs(new Date(evening.endsAt)).time,
+      slots,
       players: evening.expectedPlayers,
       max: evening.maxGameMin,
       kinds: evening.kinds,
