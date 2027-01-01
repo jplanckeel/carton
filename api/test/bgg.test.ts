@@ -16,8 +16,11 @@ const THING = `<?xml version="1.0" encoding="utf-8"?>
 <results numplayers="7+"><result value="Best" numvotes="9"/></results>
 </poll>
 <link type="boardgamecategory" id="1" value="Party Game"/>
+<link type="boardgamemechanic" id="3" value="Dice Rolling"/>
+<link type="boardgamecategory" id="4" value="Deduction"/>
+<link type="boardgamefamily" id="5" value="Memory"/>
 <link type="boardgamemechanic" id="2" value="Cooperative Game"/>
-<statistics page="1"><ratings><average value="7.5"/><averageweight value="2.1"/></ratings></statistics>
+<statistics page="1"><ratings><usersrated value="1234"/><average value="7.53"/><averageweight value="2.1"/></ratings></statistics>
 </item></items>`
 
 const SEARCH = `<?xml version="1.0" encoding="utf-8"?>
@@ -55,6 +58,8 @@ test('lit une fiche, une seule fois', async () => {
     minAge: 10,
     steps: [],
     contents: [],
+    tags: ['enquete', 'des'],
+    rating: { average: 7.53, voters: 1234 },
     imageUrl: 'https://cf.geekdo-images.com/x.jpg',
   })
   await bgg.game(42)

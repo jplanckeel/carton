@@ -11,8 +11,8 @@ import {
   useLibrary,
   useOwnGame,
 } from '@/lib/api'
-import { KINDS, minutes, range, WEIGHTS } from '@/lib/text'
-import type { Game, GameInput, Kind, Weight } from '@/lib/types'
+import { KINDS, minutes, range, TAGS, WEIGHTS } from '@/lib/text'
+import type { Game, GameInput, Kind, Tag, Weight } from '@/lib/types'
 import { Box } from '@/ui/box'
 import { Cover } from '@/ui/cover'
 import { Account } from '@/ui/gate'
@@ -244,6 +244,8 @@ function Scan({ onCreate }: { onCreate: (barcode: string) => void }) {
   )
 }
 
+/** La limite vérifiée par l'API. */
+const MAX_TAGS = 4
 const DURATIONS = [15, 30, 45, 60, 90, 120]
 const PREVIEW = [
   ['#7b2d6b', '#ffffff', '#f6a6b8', '#3f1440'],
@@ -313,12 +315,15 @@ function GameForm({ name: first, barcode, onDone }: { name: string; barcode: str
     learn: 5,
     minAge: 8,
     steps: [],
+    tags: [],
     barcode,
   })
   const [rules, setRules] = useState('')
   const create = useCreateGame()
   const toast = useToast()
   const set = (more: Partial<GameInput>) => setInput((i) => ({ ...i, ...more }))
+  const toggle = (tag: Tag) =>
+    set({ tags: input.tags.includes(tag) ? input.tags.filter((t) => t !== tag) : [...input.tags, tag] })
   const [bg, fg, spine, spineFg] = PREVIEW[input.name.length % PREVIEW.length] ?? PREVIEW[0]
   const preview = {
     ...input,
@@ -398,6 +403,25 @@ function GameForm({ name: first, barcode, onDone }: { name: string; barcode: str
         value={input.weight}
         onChange={(weight) => set({ weight })}
       />
+      <span className="-mb-2 text-xl font-bold">Ce qu’on y fait ({MAX_TAGS} au plus)</span>
+      {/* biome-ignore lint/a11y/useSemanticElements: un fieldset casserait la mise en page */}
+      <div role="group" aria-label="Ce qu’on y fait" className="flex flex-wrap gap-2">
+        {TAGS.map((t) => {
+          const on = input.tags.includes(t.id)
+          return (
+            <button
+              key={t.id}
+              type="button"
+              aria-pressed={on}
+              disabled={!on && input.tags.length >= MAX_TAGS}
+              onClick={() => toggle(t.id)}
+              className={`h-11 rounded-full px-4 font-bold disabled:opacity-40 ${on ? 'bg-primary text-primary-ink' : 'bg-soft text-ink'}`}
+            >
+              {t.label}
+            </button>
+          )
+        })}
+      </div>
       <div className="grid grid-cols-2 gap-2">
         <Stepper label="Âge minimum" value={input.minAge} min={0} max={18} onChange={(minAge) => set({ minAge })} />
         <Stepper

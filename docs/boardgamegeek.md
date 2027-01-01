@@ -15,7 +15,9 @@ Relis leurs conditions avant l'ouverture : elles peuvent avoir changé.
 
 ## Ce que l'import remplit
 
-Le nom, les nombres de joueurs (dont le nombre idéal voté par leur communauté), la durée, l'âge, la difficulté, l'image. Le genre est déduit de leurs catégories. La règle en trois étapes reste vide.
+Le nom, les nombres de joueurs (dont le nombre idéal voté par leur communauté), la durée, l'âge, la difficulté, l'image, la note de leur communauté. Le genre et les mots-clés (« Bluff », « Dés »…) sont déduits de leurs catégories et mécaniques : la correspondance est dans `TAG_SOURCES` (`api/src/bgg.ts`). La règle en trois étapes reste vide.
+
+Les fiches importées avant l'arrivée des mots-clés et de la note sont complétées au démarrage, une toutes les deux secondes. La note n'est pas rafraîchie ensuite.
 
 ## Les codes-barres
 

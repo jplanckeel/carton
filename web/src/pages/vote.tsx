@@ -1,8 +1,8 @@
-import { ArrowLeft, Brain, Check, Heart, Rotate3d, Timer, Undo2, X } from 'lucide-react'
+import { ArrowLeft, Brain, Check, Heart, Rotate3d, Sparkles, Timer, Undo2, Users, X } from 'lucide-react'
 import { type PointerEvent, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { useVotes } from '@/lib/api'
-import { minutes, plural, weightLabel } from '@/lib/text'
+import { flavors, minutes, plural, weightLabel } from '@/lib/text'
 import type { Evening, Game, Vote } from '@/lib/types'
 import { Box } from '@/ui/box'
 import { Cover } from '@/ui/cover'
@@ -192,7 +192,7 @@ function Card({ evening, game, next, at, total, onVote, onUndo }: CardProps) {
           </span>
         </div>
 
-        <div className="relative mt-3.5 h-93">
+        <div className="relative mt-3 h-88">
           {next && (
             <div
               className="absolute top-8.5 left-1/2 -ml-35 size-70"
@@ -252,7 +252,15 @@ function Card({ evening, game, next, at, total, onVote, onUndo }: CardProps) {
             <Rotate3d size={19} /> {back ? 'Devant' : 'Règles'}
           </button>
         </div>
-        <p className="mt-auto mb-2.5 pt-3 text-center text-[15px]">
+        <div className="mt-2 flex items-start gap-4.5 font-semibold">
+          <span className="flex flex-none items-center gap-1.5">
+            <Users size={20} /> {game.bestPlayers.includes(evening.players) ? 'Idéal' : 'Jouable'} à {evening.players}
+          </span>
+          <span className="flex min-w-0 gap-1.5">
+            <Sparkles size={20} className="flex-none" /> {flavors(game).join(', ')}
+          </span>
+        </div>
+        <p className="mt-auto mb-2 pt-2 text-center text-[15px]">
           {at === 0 ? 'Glisse à droite si ça te tente, à gauche sinon' : 'Les autres votes s’affichent à la fin'}
         </p>
         <div className="grid grid-cols-[1fr_1fr_1.35fr] gap-2">

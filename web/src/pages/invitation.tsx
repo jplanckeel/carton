@@ -31,6 +31,7 @@ const box = (name: string, duration: number, bg: string, fg: string, spine: stri
   learn: 0,
   minAge: 0,
   steps: [],
+  tags: [],
   contents: [],
 })
 const SCENE = [

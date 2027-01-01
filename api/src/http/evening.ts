@@ -85,7 +85,11 @@ function fansByGame(l: Loaded): Record<string, string[]> {
 /** Tout ce que l'app affiche d'une soirée, pour la personne qui la demande. */
 export async function viewEvening(db: Queryable, l: Loaded): Promise<Evening> {
   const { event: e, me } = l
-  const [hostName, plays] = await Promise.all([events.hostName(db, e), events.plays(db, e.id)])
+  const [hostName, plays, played] = await Promise.all([
+    events.hostName(db, e),
+    events.plays(db, e.id),
+    events.playedBefore(db, e.id, l.visitor.user?.id ?? null, l.visitor.guest),
+  ])
   const person = ({ id, name, color, answer, voted, userId }: events.Participant): Person => ({
     id,
     name,
@@ -119,6 +123,7 @@ export async function viewEvening(db: Queryable, l: Loaded): Promise<Evening> {
     plan: null,
     pinned: e.planGameIds !== null,
     plays,
+    played: {},
   }
   // Quelqu'un qui n'a pas répondu ne voit que l'invitation.
   if (!me) return invitation
@@ -149,5 +154,6 @@ export async function viewEvening(db: Queryable, l: Loaded): Promise<Evening> {
     owners: Object.fromEntries(games.map((g) => [g.id, l.owners.get(g.id) ?? []])),
     fans: me.voted ? fansByGame(l) : null,
     plan,
+    played: Object.fromEntries(Object.entries(played).filter(([id]) => needed.has(id))),
   }
 }

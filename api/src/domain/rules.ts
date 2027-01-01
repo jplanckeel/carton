@@ -1,8 +1,28 @@
 // Règles métier communes, sans dépendance à la base de données ni au web.
-import type { Answer, Kind, Weight } from '../types.ts'
+import type { Answer, Kind, Tag, Weight } from '../types.ts'
 
 export const KINDS: readonly Kind[] = ['ambiance', 'strategie', 'cooperatif']
 export const WEIGHTS: readonly Weight[] = ['facile', 'moyen', 'costaud']
+export const TAGS: readonly Tag[] = [
+  'bluff',
+  'roles',
+  'enquete',
+  'mots',
+  'dessin',
+  'mime',
+  'questions',
+  'adresse',
+  'rapidite',
+  'memoire',
+  'des',
+  'encheres',
+  'negociation',
+  'construction',
+  'equipes',
+  'elimination',
+]
+/** Au-delà, les mots-clés n'aident plus à choisir. */
+export const MAX_TAGS = 4
 export const ANSWERS: readonly Answer[] = ['pending', 'yes', 'maybe', 'no']
 
 /** Couleurs de pion proposées aux joueurs. */

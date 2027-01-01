@@ -25,6 +25,7 @@
         "Le premier après trois tours gagne."
       ],
       "contents": ["6 voitures", "4 circuits", "110 cartes"],
+      "tags": [],
       "imageUrl": "/demo/virage.jpg",
       "bg": "#7E1D1A",
       "fg": "#FFFFFF",
@@ -58,6 +59,7 @@
         "Après trois saisons, le plus beau jardin gagne."
       ],
       "contents": ["7 cités", "148 cartes", "60 jardins en bois"],
+      "tags": ["construction"],
       "imageUrl": "/demo/babel.jpg",
       "bg": "#7B2D6B",
       "fg": "#FFFFFF",
@@ -91,6 +93,7 @@
         "Retrouvez la bonne, sans tomber dans les pièges."
       ],
       "contents": ["84 images", "36 jetons", "6 lapins de lune"],
+      "tags": ["mots", "bluff"],
       "imageUrl": "/demo/songes.jpg",
       "bg": "#12325C",
       "fg": "#FFFFFF",
@@ -124,6 +127,7 @@
         "Les indices identiques s’annulent."
       ],
       "contents": ["110 cartes", "7 ardoises", "7 feutres"],
+      "tags": ["mots"],
       "imageUrl": "/demo/pelemele.jpg",
       "bg": "#FFC421",
       "fg": "#231942",
@@ -157,6 +161,7 @@
         "Dix pourboires et tu gagnes."
       ],
       "contents": ["8 dés", "64 commandes", "40 pourboires"],
+      "tags": ["des", "rapidite"],
       "imageUrl": "/demo/kraken.jpg",
       "bg": "#F47B20",
       "fg": "#17324D",
@@ -190,6 +195,7 @@
         "Résolvez l’énigme avant l’aube, tous ensemble."
       ],
       "contents": ["1 fantôme", "56 visions", "6 intuitions"],
+      "tags": ["enquete"],
       "imageUrl": "/demo/phare.jpg",
       "bg": "#2B2168",
       "fg": "#FFFFFF",
@@ -223,6 +229,7 @@
         "Le plus petit score l’emporte."
       ],
       "contents": ["150 cartes", "1 bloc de score"],
+      "tags": ["memoire"],
       "imageUrl": "/demo/zeste.jpg",
       "bg": "#BFE36B",
       "fg": "#14532D",
@@ -252,6 +259,7 @@
       "minAge": 8,
       "steps": ["Reçois un rôle secret.", "Pose une question à qui tu veux.", "Votez pour démasquer le renard."],
       "contents": ["8 rôles secrets", "24 questions", "1 masque"],
+      "tags": ["roles", "bluff", "enquete"],
       "imageUrl": "/demo/renard.jpg",
       "bg": "#8FC7F2",
       "fg": "#17305E",
@@ -280,6 +288,7 @@
         "Une rangée finie met fin à la partie."
       ],
       "contents": ["100 carreaux", "4 murs", "1 sac"],
+      "tags": ["construction"],
       "imageUrl": "/demo/faience.jpg",
       "bg": "#1552A6",
       "fg": "#FFFFFF",
@@ -308,6 +317,7 @@
         "Ramenez tout le monde avant l’hiver."
       ],
       "contents": ["1 navire", "5 rôles", "58 cartes"],
+      "tags": [],
       "imageUrl": "/demo/cap.jpg",
       "bg": "#0A5568",
       "fg": "#FFFFFF",
@@ -336,6 +346,7 @@
         "Quatre saisons pour bâtir ta forêt."
       ],
       "contents": ["170 oiseaux", "75 graines", "5 forêts"],
+      "tags": ["construction"],
       "imageUrl": "/demo/canopee.jpg",
       "bg": "#0B4A3C",
       "fg": "#FFFFFF",
@@ -364,6 +375,7 @@
         "La colonie la plus prospère gagne."
       ],
       "contents": ["208 projets", "200 cubes", "1 lune"],
+      "tags": ["construction"],
       "imageUrl": "/demo/ganymede.jpg",
       "bg": "#7A2A18",
       "fg": "#FFFFFF",

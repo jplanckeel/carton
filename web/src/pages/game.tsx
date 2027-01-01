@@ -5,9 +5,12 @@ import {
   ExternalLink,
   EyeOff,
   Heart,
+  History,
   House,
+  MonitorPlay,
   Rotate3d,
   ShoppingBag,
+  Star,
   Timer,
   Users,
   X,
@@ -16,7 +19,7 @@ import type { ReactNode } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { useLibrary, useOwnGame } from '@/lib/api'
 import { dayText } from '@/lib/dates'
-import { list, minutes, range, weightLabel } from '@/lib/text'
+import { flavors, list, minutes, plural, range, rulesVideo, weightLabel } from '@/lib/text'
 import type { Evening, Game, OwnedGame, User } from '@/lib/types'
 import { Box, useSpin } from '@/ui/box'
 import { Account } from '@/ui/gate'
@@ -66,7 +69,6 @@ function LibraryGame({ user }: { user: User }) {
         <Fact icon={<House size={22} />}>
           {game.mine ? (others.length ? `Chez toi, et chez ${list(others)}.` : 'Chez toi.') : `Chez ${list(others)}.`}
         </Fact>
-        {game.bggId && <BggCredit id={game.bggId} />}
       </Details>
       <div className="sticky bottom-0 border-t border-line bg-bg px-5 pt-3 pb-[max(1.1rem,env(safe-area-inset-bottom))]">
         <div className="mx-auto max-w-lg">
@@ -103,6 +105,7 @@ export function BggCredit({ id }: { id?: number }) {
 export function GameSheet({ game, evening, onClose }: { game: Game; evening: Evening; onClose: () => void }) {
   const n = evening.players
   const owners = (evening.owners[game.id] ?? []).map((id) => personOf(evening, id)).filter((p) => p !== undefined)
+  const played = evening.played[game.id] ?? 0
   const home = owners.some((p) => p.host)
   const names = owners.map((p) => (p.id === evening.me?.id ? 'toi' : p.name))
   const fans = evening.fans
@@ -127,6 +130,7 @@ export function GameSheet({ game, evening, onClose }: { game: Game; evening: Eve
               : 'Il est déjà sur place.'
             : `${list(names)} ${names.length > 1 ? 'peuvent' : names[0] === 'toi' ? 'peux' : 'peut'} l’apporter.`}
         </Fact>
+        {played > 0 && <Fact icon={<History size={22} />}>Tu y as déjà joué {plural(played, 'fois', 'fois')}.</Fact>}
         <Fact icon={fans ? <Heart size={22} /> : <EyeOff size={22} />}>
           {fans === null
             ? 'Vote d’abord. L’avis des autres s’affiche après, pour ne pas t’influencer.'
@@ -253,6 +257,13 @@ function Details({ game: g, onBack, icon, label, children }: DetailsProps) {
             <Cake size={24} /> {g.minAge > 0 ? `Dès ${g.minAge} ans` : 'Tout âge'}
           </div>
         </div>
+        <ul aria-label="Ce qu’on y fait" className="flex flex-wrap gap-2">
+          {flavors(g).map((f) => (
+            <li key={f} className="rounded-full bg-soft px-4 py-2 font-bold">
+              {f}
+            </li>
+          ))}
+        </ul>
         {g.steps.length > 0 && (
           <>
             <h2 className="mt-3.5 text-2xl leading-[1.1] font-extrabold">Comment on joue</h2>
@@ -265,7 +276,22 @@ function Details({ game: g, onBack, icon, label, children }: DetailsProps) {
             </ol>
           </>
         )}
+        <a
+          href={rulesVideo(g.name)}
+          target="_blank"
+          rel="noreferrer"
+          className="flex h-11 items-center gap-2 self-start font-semibold text-primary"
+        >
+          <MonitorPlay size={18} /> Voir les règles en vidéo
+        </a>
         {children}
+        {g.rating && (
+          <Fact icon={<Star size={22} />}>
+            {g.rating.average.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} sur 10 sur BoardGameGeek, d’après{' '}
+            {g.rating.voters.toLocaleString('fr-FR')} {g.rating.voters > 1 ? 'joueurs' : 'joueur'}.
+          </Fact>
+        )}
+        {g.bggId && <BggCredit id={g.bggId} />}
       </div>
     </div>
   )
