@@ -1,4 +1,4 @@
-import { type Browser, expect, type Page, test } from '@playwright/test'
+import { type Browser, devices, expect, type Page, test } from '@playwright/test'
 
 // Une soirée entière, du compte de l'hôte au gagnant de la dernière partie.
 
@@ -40,6 +40,18 @@ test('une soirée du début à la fin', async ({ browser }) => {
   await signUp(lea, 'Lea')
   await addGame(lea, 'Grand Virage', '45 min')
   await addGame(lea, 'Songes', '30 min')
+
+  // Elle filtre ses jeux, regarde une fiche et retrouve ses filtres au retour.
+  await lea.goto('/jeux')
+  await lea.getByRole('button', { name: 'Filtrer' }).click()
+  await lea.getByRole('group', { name: 'Durée maximum' }).getByRole('button', { name: '30 min' }).click()
+  await lea.getByRole('button', { name: 'Voir 1 jeu' }).click()
+  await expect(lea.getByRole('link', { name: /Grand Virage/ })).toHaveCount(0)
+  await lea.getByRole('link', { name: /Songes/ }).click()
+  await expect(lea.getByRole('heading', { name: 'Songes' })).toBeVisible()
+  await lea.goBack()
+  await lea.getByRole('button', { name: 'Retirer le critère 30 min max' }).click()
+  await expect(lea.getByRole('link', { name: /Grand Virage/ })).toBeVisible()
 
   // L'hôte crée la soirée et récupère le message pour WhatsApp.
   await host.goto('/soirees/nouvelle')
@@ -283,4 +295,37 @@ test('l’app s’ouvre sans réseau une fois installée', async ({ browser }) =
   await page.goto('/jeux')
   await expect(page.getByText(/Pas de réseau/)).toBeVisible({ timeout: 15_000 })
   await context.close()
+})
+
+test('installer l’app : un bouton sur Android, la marche à suivre sur iPad', async ({ browser }) => {
+  const android = await phone(browser)
+  await signUp(android, 'Nora')
+  await android.getByRole('link', { name: 'Installe l’app' }).click()
+  await expect(android.getByRole('heading', { name: 'Sur Android' })).toBeVisible()
+  // Chrome n'envoie sa proposition qu'après un moment : on la joue à sa place.
+  await android.evaluate(() => {
+    const offer = Object.assign(new Event('beforeinstallprompt'), {
+      prompt: async () => window.dispatchEvent(new Event('appinstalled')),
+    })
+    window.dispatchEvent(offer)
+  })
+  await android.getByRole('button', { name: 'Installer' }).click()
+  await expect(android.getByText('l’app est installée ici')).toBeVisible()
+  await android.getByRole('link', { name: 'Retour à l’accueil' }).click()
+  await expect(android.getByRole('heading', { name: 'Mes soirées' })).toBeVisible()
+  await expect(android.getByRole('link', { name: 'Installe l’app' })).toHaveCount(0)
+
+  const { defaultBrowserType: _, ...ipad } = devices['iPad Pro 11 landscape']
+  const tablet = await (await browser.newContext(ipad)).newPage()
+  await signUp(tablet, 'Tom')
+  await tablet.getByRole('link', { name: 'Installe l’app' }).click()
+  await expect(tablet.getByRole('heading', { name: 'Sur iPhone et iPad' })).toBeVisible()
+  await expect(tablet.getByText('Sur l’écran d’accueil', { exact: true })).toBeVisible()
+
+  // Fermé une fois, le rappel ne revient pas.
+  await tablet.goto('/')
+  await tablet.getByRole('button', { name: 'Ne plus proposer l’installation' }).click()
+  await tablet.reload()
+  await expect(tablet.getByRole('heading', { name: 'Mes soirées' })).toBeVisible()
+  await expect(tablet.getByRole('link', { name: 'Installe l’app' })).toHaveCount(0)
 })

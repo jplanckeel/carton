@@ -34,6 +34,19 @@ tasks:
     internal: true
     deps: [api, web]
 
+  essai:
+    desc: Lance l'app compilée, installable, sur http://localhost:8080
+    deps: [db]
+    dir: api
+    env:
+      APP_ENV: dev
+      PORT: '8080'
+      BASE_URL: http://localhost:8080
+      WEB_DIR: '{{.ROOT_DIR}}/web/dist'
+    cmds:
+      - npm --prefix ../web run build
+      - npm start
+
   api:
     desc: Lance l'API seule, sur le port 8080
     dir: api

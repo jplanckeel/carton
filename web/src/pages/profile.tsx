@@ -1,4 +1,4 @@
-import { LogOut, Plus, Trash2 } from 'lucide-react'
+import { LogOut, Plus, Smartphone, Trash2 } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
 import { useCreateGroup, useGroups, useLeave, useMe, useUpdateMe } from '@/lib/api'
@@ -6,7 +6,7 @@ import { NAME } from '@/lib/site'
 import { plural } from '@/lib/text'
 import type { User } from '@/lib/types'
 import { Account, nextPath } from '@/ui/gate'
-import { Field, Loading, Page, Primary, Round, Secondary, Sheet, useToast } from '@/ui/kit'
+import { Field, Loading, Page, Primary, Round, Secondary, SecondaryLink, Sheet, useToast } from '@/ui/kit'
 import { Nav } from '@/ui/nav'
 import { Pawn } from '@/ui/pawn'
 import { PawnPicker } from '@/ui/pawn-picker'
@@ -133,6 +133,9 @@ export function ProfilePage() {
             <section className="mt-4 flex flex-col gap-2.5">
               <h2 className="text-section">Mon compte</h2>
               <p className="text-sec">{user.email}</p>
+              <SecondaryLink to="/installer">
+                <Smartphone size={20} /> Installer l’app
+              </SecondaryLink>
               <Secondary onClick={() => logout.mutate(undefined, { onSuccess: () => navigate('/') })}>
                 <LogOut size={20} /> Me déconnecter
               </Secondary>

@@ -6,7 +6,7 @@ Chaque entrée dit ce qui a été choisi, pourquoi, et ce que ça coûte.
 
 Un compte à créer juste pour dire « je viens », c'est assez pour ne pas répondre. Un invité a donc un prénom, un pion et un cookie.
 
-Le prix : s'il ouvre le lien depuis un autre téléphone, il est inconnu et répond une deuxième fois. L'hôte peut retirer le doublon. Même chose sur iPhone entre Safari et l'app installée, qui ne partagent pas leurs cookies.
+Le prix : s'il ouvre le lien depuis un autre téléphone, il est inconnu et répond une deuxième fois. L'hôte peut retirer le doublon. Sur iPhone, Safari copie ses cookies dans l'app au moment de l'installation (depuis iOS 17.2), puis les deux vivent séparément : l'écran `/installer` conseille donc de répondre ou de se connecter avant d'installer.
 
 ## Un invité apporte ses jeux pour une soirée
 
