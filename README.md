@@ -18,6 +18,7 @@ Sacajou organise les soirées jeux de société : on met ses jeux en commun, tou
 - **Qui ramène quoi.** Si quelqu'un annule, tout se recalcule. La liste part sur WhatsApp, pour le groupe ou personne par personne.
 - **L'agenda.** Google Agenda, Outlook, ou un fichier `.ics` pour l'iPhone et les autres.
 - **Les fiches de score.** Une par jeu du programme, à imprimer avec les noms des joueurs. Les jeux connus ont leurs propres lignes.
+- **Les scores dans l'app.** Le soir même, chacun note les points sur son téléphone et les totaux se font tout seuls.
 - **Le soir même.** La partie en cours, la suivante, et qui a gagné.
 
 L'app s'installe sur l'écran d'accueil et suit le mode nuit du téléphone.

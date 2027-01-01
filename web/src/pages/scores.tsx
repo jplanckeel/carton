@@ -2,12 +2,12 @@ import { ArrowLeft, Check, PencilLine, Printer } from 'lucide-react'
 import { type ReactNode, useEffect, useState } from 'react'
 import { Navigate } from 'react-router'
 import { day } from '@/lib/dates'
-import { chunks } from '@/lib/text'
-import type { Evening, Game, Person } from '@/lib/types'
+import { chunks, number } from '@/lib/text'
+import type { Evening, Game, Person, ScoreSheet as Scores } from '@/lib/types'
 import { Cover } from '@/ui/cover'
 import { Primary, RoundLink, Secondary } from '@/ui/kit'
 import { Pawn } from '@/ui/pawn'
-import { ScoreLinesSheet } from '@/ui/score-lines'
+import { LineName, ScoreLinesSheet } from '@/ui/score-lines'
 import { Guests, gameOf, isComing, useCurrentEvening } from './evening'
 
 /** Au-delà, les colonnes sont trop étroites pour écrire : on ajoute une fiche. */
@@ -184,7 +184,7 @@ function ScoreSheet({ game, players, evening }: { game: Game; players: Person[];
         {game.kind === 'cooperatif' && !game.scoreLines ? (
           <Together players={players} />
         ) : (
-          <Grid lines={game.scoreLines} players={players} />
+          <Grid sheet={evening.scores[game.id]} players={players} />
         )}
       </div>
     </article>
@@ -213,24 +213,19 @@ function Player({ person, small = false }: { person: Person; small?: boolean }) 
   )
 }
 
-/** « Trésor (1 point pour 3 pièces) » : ce que ça vaut s'écrit en petit, dessous. */
-function Line({ text }: { text: string }) {
-  const [, name = text, worth] = /^(.+?)\s*\((.+)\)$/.exec(text) ?? []
-  return (
-    <>
-      <span className="block text-[1.15em] font-bold">{name}</span>
-      {worth && <span className="block text-[0.9em] font-normal text-sec">{worth}</span>}
-    </>
-  )
-}
+/** Les points déjà notés dans l'app s'impriment aussi. */
+const Points = ({ n }: { n: number | undefined }) =>
+  n === undefined ? null : <span className="block text-center text-[1.3em]">{number(n)}</span>
 
-function Grid({ lines, players }: { lines: string[] | undefined; players: Person[] }) {
+function Grid({ sheet, players }: { sheet: Scores | undefined; players: Person[] }) {
+  // Sur le papier, on laisse la place pour huit manches.
+  const lines = sheet && !(sheet.rounds && sheet.lines.length < ROUNDS.length) ? sheet.lines : ROUNDS
   return (
     <table className="w-full table-fixed border-separate border-spacing-[0.3em] text-[1em]">
       <thead>
         <tr>
           <th scope="col" className="w-[13.5em] pb-[0.4em] pl-[0.8em] text-left align-bottom font-normal text-sec">
-            <span className="text-[1.1em]">{lines ? 'Points' : 'Manche'}</span>
+            <span className="text-[1.1em]">{sheet?.rounds ? 'Manche' : 'Points'}</span>
           </th>
           {players.map((p) => (
             <th key={p.id} scope="col" className="p-0 align-bottom">
@@ -240,13 +235,15 @@ function Grid({ lines, players }: { lines: string[] | undefined; players: Person
         </tr>
       </thead>
       <tbody>
-        {(lines ?? ROUNDS).map((line) => (
+        {lines.map((line) => (
           <tr key={line} className="h-[2.4em]">
             <th scope="row" className="rounded-[0.5em] bg-soft px-[0.8em] py-0 text-left leading-[1.05]">
-              <Line text={line} />
+              <LineName text={line} worth="text-[0.9em]" className="text-[1.15em]" />
             </th>
             {players.map((p) => (
-              <td key={p.id} className={CELL} />
+              <td key={p.id} className={CELL}>
+                <Points n={sheet?.points[line]?.[p.id]} />
+              </td>
             ))}
           </tr>
         ))}
@@ -255,7 +252,9 @@ function Grid({ lines, players }: { lines: string[] | undefined; players: Person
             <span className="text-[1.4em] font-extrabold">Total</span>
           </th>
           {players.map((p) => (
-            <td key={p.id} className="rounded-[0.5em] border-[0.22em] border-hero" />
+            <td key={p.id} className="rounded-[0.5em] border-[0.22em] border-hero font-extrabold">
+              <Points n={sheet?.totals[p.id]} />
+            </td>
           ))}
         </tr>
       </tbody>

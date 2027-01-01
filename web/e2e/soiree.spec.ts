@@ -172,6 +172,30 @@ test('une soirée du début à la fin', async ({ browser }) => {
   expect(moved.ok()).toBe(true)
   await host.goto(link)
   const count = Number((await host.getByText(/Partie 1 sur/).innerText()).split(' ').at(-1))
+
+  // On note les points, chacun sur son téléphone, et les totaux suivent.
+  await host.getByRole('link', { name: 'Noter les scores' }).click()
+  await host
+    .getByRole('button', { name: /^Jeremy, .*: vide$/ })
+    .first()
+    .click()
+  const pad = host.getByRole('region', { name: 'Pavé de chiffres' })
+  for (const key of ['1', '2', 'Changer le signe', 'Suivant'])
+    await pad.getByRole('button', { name: key, exact: true }).click()
+  await host.keyboard.type('47')
+  await host.keyboard.press('Escape')
+  await expect(host.getByLabel('Total de Jeremy, −12 points')).toBeVisible()
+  await tom.goto(host.url())
+  await expect(tom.getByLabel('Total de Jeremy, −12 points')).toBeVisible()
+  await tom.getByRole('button', { name: /^Jeremy, .*: −12$/ }).click()
+  await tom.getByRole('button', { name: 'Effacer' }).click()
+  await tom.getByRole('button', { name: 'Fermer' }).click()
+  await expect(tom.getByLabel(/^Total de Jeremy/)).toHaveCount(0)
+  await host.getByRole('button', { name: 'Partie terminée' }).click()
+  await expect(host.getByText('Qui a gagné ?')).toBeVisible()
+  await expect(host.getByRole('button', { name: 'Lea 47' })).toBeVisible()
+  await host.goto(link)
+
   for (let i = 0; i < count; i++) {
     await host.getByRole('button', { name: 'Partie terminée' }).click()
     await host.getByRole('button', { name: 'Tom', exact: true }).click()

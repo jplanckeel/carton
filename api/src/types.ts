@@ -138,6 +138,17 @@ export interface Play {
   finishedAt: string | Date
 }
 
+/** Les points d'une partie. Les totaux sont calculés par l'API. */
+export interface ScoreSheet {
+  /** On compte par manche, faute de lignes propres à ce jeu. */
+  rounds: boolean
+  lines: string[]
+  /** Ligne -> participant -> points. */
+  points: Record<string, Record<string, number>>
+  /** Seulement pour qui a au moins une case remplie. */
+  totals: Record<string, number>
+}
+
 export interface Evening {
   slug: string
   title: string
@@ -166,6 +177,8 @@ export interface Evening {
   plan: Plan | null
   pinned: boolean
   plays: Play[]
+  /** La feuille de score de chaque jeu. Un coopératif n'en a pas, sauf si on lui a écrit des lignes. */
+  scores: Record<string, ScoreSheet>
   /** Combien de fois la personne a déjà joué à chaque jeu, lors d'autres soirées. */
   played: Record<string, number>
 }

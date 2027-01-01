@@ -13,6 +13,7 @@ import { InstallPage } from './pages/install'
 import { ReplyPage } from './pages/invitation'
 import { LibraryPage } from './pages/library'
 import { LoginPage } from './pages/login'
+import { MarksPage } from './pages/marks'
 import { BagsPage, PlanPage } from './pages/plan'
 import { PrivacyPage } from './pages/privacy'
 import { ProfilePage, WelcomePage } from './pages/profile'
@@ -68,6 +69,7 @@ export const router = createBrowserRouter([
           { path: 'programme', element: <PlanPage /> },
           { path: 'sacs', element: <BagsPage /> },
           { path: 'scores', element: <ScoresPage /> },
+          { path: 'scores/:gameId', element: <MarksPage /> },
           { path: 'modifier', element: <EditEveningPage /> },
         ],
       },

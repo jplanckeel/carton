@@ -1,3 +1,4 @@
+import type { Mark } from '../domain/scores.ts'
 import type { Answer, Game, Kind, Play, User, Vote } from '../types.ts'
 import { change, type Db, first, many, one, type Queryable, transaction } from './db.ts'
 import { GAME, type GameRow, OWNER_TEXT, type OwnerText, tell, toGame } from './games.ts'
@@ -383,6 +384,32 @@ export async function playedBefore(
 }
 
 /** Liste les parties terminées. */
+/** Note des points, ou les efface. */
+export async function saveMark(db: Queryable, eventId: string, mark: Omit<Mark, 'points'> & { points: number | null }) {
+  const { gameId, line, participantId, points } = mark
+  if (points === null) {
+    await db.query('DELETE FROM scores WHERE event_id = $1 AND game_id = $2 AND line = $3 AND participant_id = $4', [
+      eventId,
+      gameId,
+      line,
+      participantId,
+    ])
+    return
+  }
+  await db.query(
+    `INSERT INTO scores (event_id, game_id, line, participant_id, points) VALUES ($1,$2,$3,$4,$5)
+     ON CONFLICT (event_id, game_id, line, participant_id) DO UPDATE SET points = $5`,
+    [eventId, gameId, line, participantId, points],
+  )
+}
+
+export const marks = (db: Queryable, eventId: string) =>
+  many<Mark>(
+    db,
+    'SELECT game_id AS "gameId", line, participant_id AS "participantId", points FROM scores WHERE event_id = $1',
+    [eventId],
+  )
+
 export const plays = (db: Queryable, eventId: string) =>
   many<Play>(
     db,

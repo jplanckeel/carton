@@ -304,6 +304,45 @@ export const useSavePlay = (slug: string) =>
     (i) => ({ winnerId: i.winnerId }),
   )
 
+export interface MarkInput {
+  gameId: string
+  line: string
+  participantId: string
+  points: number | null
+}
+
+/**
+ * Note une case de la feuille de score. Le chiffre s'affiche tout de suite ; les
+ * envois partent un par un, et seul le dernier remet la soirée à jour, pour
+ * qu'une réponse en retard n'efface pas ce qu'on vient de taper.
+ */
+export function useMark(slug: string) {
+  const client = useQueryClient()
+  const key = ['mark', slug]
+  const last = () => client.isMutating({ mutationKey: key }) === 1
+  return useMutation<Evening, ApiError, MarkInput>({
+    mutationKey: key,
+    scope: { id: `mark ${slug}` },
+    mutationFn: ({ gameId, ...mark }) => call('PUT', `/events/${slug}/scores/${gameId}`, mark),
+    onMutate: async ({ gameId, line, participantId, points }) => {
+      await client.cancelQueries({ queryKey: ['evening', slug] })
+      client.setQueryData<Evening>(['evening', slug], (e) => {
+        const sheet = e?.scores[gameId]
+        if (!e || !sheet) return e
+        const { [participantId]: _, ...others } = sheet.points[line] ?? {}
+        const row = points === null ? others : { ...others, [participantId]: points }
+        return { ...e, scores: { ...e.scores, [gameId]: { ...sheet, points: { ...sheet.points, [line]: row } } } }
+      })
+    },
+    onSuccess: (evening) => {
+      if (last()) client.setQueryData(['evening', slug], evening)
+    },
+    onError: () => {
+      if (last()) client.invalidateQueries({ queryKey: ['evening', slug] })
+    },
+  })
+}
+
 export const useUndoPlay = (slug: string) =>
   useEveningAction<string>(
     slug,

@@ -76,4 +76,10 @@ La page d'impression est une page de l'app : rien à installer côté serveur, e
 
 Aucune source libre ne donne ces lignes : l'API de BoardGameGeek ne les a pas, et les modèles des applications de score ne sont pas réutilisables. La personne qui possède un jeu écrit donc les siennes, qui passent devant celles de la liste et servent à tous ses invités.
 
+## Des scores notés à plusieurs, case par case
+
+Chaque case est enregistrée seule : deux personnes peuvent noter en même temps sans s'effacer. L'API fait les totaux, l'app les affiche. Ils ne désignent pas le gagnant, car dans certains jeux le plus petit score l'emporte : la personne le choisit, avec les totaux sous les yeux.
+
+Le prix : une seule feuille par jeu et par soirée. Une revanche repart d'une feuille à vider, ou continue sur les manches suivantes.
+
 Le prix : pour un jeu inconnu, quelqu'un doit recopier sa règle une fois.

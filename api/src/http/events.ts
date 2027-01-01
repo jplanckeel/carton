@@ -3,6 +3,7 @@ import { getCookie } from 'hono/cookie'
 import { z } from 'zod'
 import { alternatives, buildPlan } from '../domain/planner.ts'
 import { ANSWERS, isComing, KINDS, PAWN_COLORS } from '../domain/rules.ts'
+import { MAX_ROUNDS } from '../domain/scores.ts'
 import { transaction } from '../store/db.ts'
 import * as events from '../store/events.ts'
 import { isMember } from '../store/groups.ts'
@@ -47,6 +48,12 @@ const eventBody = z.strictObject({
   kinds: z.array(z.string()).optional(),
   groupId: z.string().nullish(),
   cancelled: z.boolean().optional(),
+})
+
+const markBody = z.strictObject({
+  line: z.string(),
+  participantId: z.string(),
+  points: z.int().min(-99_999).max(99_999).nullable(),
 })
 
 function isTimeZone(tz: string): boolean {
@@ -343,6 +350,21 @@ export function eventRoutes(s: Services) {
     }
     await events.savePlay(db, l.event.id, gameId, winnerId)
     return c.json(await view({ ...l.event, planGameIds }, l.visitor))
+  })
+
+  // Une case de la feuille de score. Chacun peut noter pour les autres, comme sur le papier.
+  app.put('/events/:slug/scores/:game', async (c) => {
+    const l = await loadAsGuest(c)
+    if (l.event.pickingDate) throw bad('Choisissez d’abord la date de la soirée.')
+    const game = l.games.find((g) => g.id === c.req.param('game'))
+    if (!game) throw notFound()
+    const mark = await readBody(c, markBody)
+    findPerson(l, mark.participantId)
+    const known =
+      game.scoreLines?.includes(mark.line) ?? (/^[1-9]\d?$/.test(mark.line) && Number(mark.line) <= MAX_ROUNDS)
+    if (!known) throw bad('Cette ligne n’est plus sur la fiche. Recharge la page.')
+    await events.saveMark(db, l.event.id, { ...mark, gameId: game.id })
+    return c.json(await view(l.event, l.visitor))
   })
 
   app.delete('/events/:slug/plays/:game', async (c) => {
