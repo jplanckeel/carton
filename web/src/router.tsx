@@ -1,0 +1,62 @@
+import { createBrowserRouter, Outlet, ScrollRestoration } from 'react-router'
+import { AddGamePage } from './pages/add-game'
+import { EveningIndex, EveningLayout } from './pages/evening'
+import { EditEveningPage, NewEveningPage } from './pages/evening-form'
+import { GamePage } from './pages/game'
+import { GroupPage } from './pages/group'
+import { HomePage } from './pages/home'
+import { ReplyPage } from './pages/invitation'
+import { LibraryPage } from './pages/library'
+import { LoginPage } from './pages/login'
+import { BagsPage, PlanPage } from './pages/plan'
+import { PrivacyPage } from './pages/privacy'
+import { ProfilePage, WelcomePage } from './pages/profile'
+import { VotePage } from './pages/vote'
+import { Problem, SecondaryLink } from './ui/kit'
+
+function Root() {
+  return (
+    <>
+      <Outlet />
+      <ScrollRestoration />
+    </>
+  )
+}
+
+const Lost = ({ message = 'Cette page n’existe pas.' }: { message?: string }) => (
+  <Problem message={message}>
+    <SecondaryLink to="/">Revenir à l’accueil</SecondaryLink>
+  </Problem>
+)
+
+export const router = createBrowserRouter([
+  {
+    element: <Root />,
+    errorElement: <Lost message="Un problème est survenu. Recharge la page pour continuer." />,
+    children: [
+      { path: '/', element: <HomePage /> },
+      { path: '/connexion', element: <LoginPage /> },
+      { path: '/bienvenue', element: <WelcomePage /> },
+      { path: '/profil', element: <ProfilePage /> },
+      { path: '/confidentialite', element: <PrivacyPage /> },
+      { path: '/jeux', element: <LibraryPage /> },
+      { path: '/jeux/ajouter', element: <AddGamePage /> },
+      { path: '/jeux/:id', element: <GamePage /> },
+      { path: '/g/:slug', element: <GroupPage /> },
+      { path: '/soirees/nouvelle', element: <NewEveningPage /> },
+      {
+        path: '/s/:slug',
+        element: <EveningLayout />,
+        children: [
+          { index: true, element: <EveningIndex /> },
+          { path: 'reponse', element: <ReplyPage /> },
+          { path: 'vote', element: <VotePage /> },
+          { path: 'programme', element: <PlanPage /> },
+          { path: 'sacs', element: <BagsPage /> },
+          { path: 'modifier', element: <EditEveningPage /> },
+        ],
+      },
+      { path: '*', element: <Lost /> },
+    ],
+  },
+])

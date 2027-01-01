@@ -1,0 +1,351 @@
+// L'API entière, sur une vraie base et par le réseau, comme un téléphone.
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { createServer, type Server } from 'node:http'
+import type { AddressInfo } from 'node:net'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { getRequestListener } from '@hono/node-server'
+import pg from 'pg'
+import { afterEach, beforeEach, describe, expect, test } from 'vitest'
+import { Bgg } from '../src/bgg.ts'
+import { loadConfig } from '../src/config.ts'
+import { DEMO_EMAIL, DEMO_SLUG, seedDemo } from '../src/demo/seed.ts'
+import { createApp } from '../src/http/app.ts'
+import { Limiter } from '../src/http/limit.ts'
+import { type Db, openDb } from '../src/store/db.ts'
+import type { Evening, Game, Group, Kind, OwnedGame, User } from '../src/types.ts'
+
+const DATABASE_URL = process.env.TEST_DATABASE_URL
+
+// En CI, l'absence de base doit se voir plutôt que passer en silence.
+if (!DATABASE_URL && process.env.CI) throw new Error('TEST_DATABASE_URL est obligatoire en CI')
+
+let db: Db
+let server: Server
+let url: string
+let web: string
+/** Le dernier code reçu par chaque adresse. */
+let inbox: Map<string, string>
+
+beforeEach(async (context) => {
+  if (!DATABASE_URL) return context.skip()
+  const client = new pg.Client(DATABASE_URL)
+  await client.connect()
+  await client.query('DROP SCHEMA public CASCADE; CREATE SCHEMA public')
+  await client.end()
+  db = await openDb(DATABASE_URL)
+
+  web = mkdtempSync(join(tmpdir(), 'carton-web-'))
+  writeFileSync(join(web, 'index.html'), '<head><!--apercu--></head>')
+  writeFileSync(join(web, 'favicon.svg'), '<svg/>')
+  inbox = new Map()
+  const app = createApp({
+    config: loadConfig({ DATABASE_URL, BASE_URL: 'https://carton.test', WEB_DIR: web, APP_ENV: 'dev' }),
+    db,
+    sendMail: async (to, subject) => void inbox.set(to, subject.slice(0, 6)),
+    bgg: new Bgg(''),
+    limiter: new Limiter(),
+  })
+  server = createServer(getRequestListener(app.fetch))
+  await new Promise<void>((ready) => server.listen(0, '127.0.0.1', ready))
+  url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+})
+
+afterEach(async () => {
+  if (!DATABASE_URL) return
+  server.closeAllConnections()
+  await new Promise((closed) => server.close(closed))
+  await db.end()
+  rmSync(web, { recursive: true })
+})
+
+/** Un téléphone : il garde ses cookies. */
+class Phone {
+  readonly #cookies = new Map<string, string>()
+
+  async raw(method: string, path: string, body?: unknown, headers: Record<string, string> = {}) {
+    const res = await fetch(url + path, {
+      method,
+      headers: { ...headers, cookie: [...this.#cookies].map(([k, v]) => `${k}=${v}`).join('; ') },
+      body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body),
+    })
+    for (const cookie of res.headers.getSetCookie()) {
+      const [, name = '', value = ''] = /^([^=]+)=([^;]*)/.exec(cookie) ?? []
+      if (value) this.#cookies.set(name, value)
+      else this.#cookies.delete(name)
+    }
+    return res
+  }
+
+  async text(method: string, path: string, body?: unknown, status = 200): Promise<string> {
+    const res = await this.raw(method, path, body)
+    const text = await res.text()
+    expect(res.status, `${method} ${path} : ${text}`).toBe(status)
+    return text
+  }
+
+  async json<T = unknown>(method: string, path: string, body?: unknown, status = 200): Promise<T> {
+    return JSON.parse(await this.text(method, path, body, status))
+  }
+
+  async login(email: string, name: string): Promise<User> {
+    await this.json('POST', '/api/auth/code', { email })
+    await this.json('POST', '/api/auth/verify', { email, code: inbox.get(email) })
+    return this.json('PATCH', '/api/me', { name, color: '#FFC93C' })
+  }
+
+  addGame(name: string, kind: Kind, minPlayers: number, maxPlayers: number, duration: number): Promise<Game> {
+    return this.json('POST', '/api/games', { name, kind, weight: 'facile', minPlayers, maxPlayers, duration }, 201)
+  }
+}
+
+function night() {
+  const start = Date.now() + 72 * 3600_000
+  return {
+    startsAt: new Date(start).toISOString(),
+    endsAt: new Date(start + 210 * 60_000).toISOString(),
+    tz: 'Europe/Paris',
+    expectedPlayers: 4,
+    maxGameMin: 60,
+    address: '12 rue des Lilas',
+    kinds: [],
+  }
+}
+
+const coming = (name: string, color = '#FFC93C') => ({ name, color, answer: 'yes', moods: [] })
+
+test('on entre avec un code, valable une fois et cinq essais', async () => {
+  const phone = new Phone()
+  const email = 'jo@example.fr'
+  await phone.text('GET', '/api/library', undefined, 401)
+  for (const wrong of ['pas-un-email', 'a@b', 'Jo <jo@example.fr>', 'jo@example.fr\nBcc: x@example.fr'])
+    await phone.text('POST', '/api/auth/code', { email: wrong }, 400)
+  await phone.text('POST', '/api/auth/code', { email: 'Jo@Example.fr' })
+  const code = inbox.get(email)
+  const wrong = code === '000000' ? '111111' : '000000'
+  for (let i = 0; i < 5; i++) await phone.text('POST', '/api/auth/verify', { email, code: wrong }, 401)
+  await phone.text('POST', '/api/auth/verify', { email, code }, 401) // épuisé après cinq essais
+
+  await phone.login(email, 'Jo')
+  await phone.text('POST', '/api/auth/verify', { email, code: inbox.get(email) }, 401) // déjà utilisé
+  await phone.text('GET', '/api/library')
+  await phone.text('POST', '/api/auth/logout', undefined, 204)
+  await phone.text('GET', '/api/library', undefined, 401)
+})
+
+test('trop de codes demandés pour la même adresse', async () => {
+  const phone = new Phone()
+  for (let i = 0; i < 5; i++) await phone.text('POST', '/api/auth/code', { email: 'a@example.fr' })
+  await phone.text('POST', '/api/auth/code', { email: 'a@example.fr' }, 429)
+})
+
+test('une soirée du début à la fin', async () => {
+  const [host, lea, tom, stranger] = [new Phone(), new Phone(), new Phone(), new Phone()]
+  await host.login('hote@example.fr', 'Jérémy')
+  const babel = await host.addGame('Les Jardins de Babel', 'strategie', 3, 7, 40)
+  await lea.login('lea@example.fr', 'Léa')
+  const virage = await lea.addGame('Grand Virage', 'strategie', 1, 6, 60)
+  const duel = await lea.addGame('Duel', 'strategie', 2, 2, 30)
+
+  let v = await host.json<Evening>('POST', '/api/events', night(), 201)
+  const path = `/api/events/${v.slug}`
+  const agenda = `/s/${v.slug}/agenda.ics`
+  expect(v.slug).toHaveLength(16)
+  expect(v.isHost).toBe(true)
+  expect(v.participants).toHaveLength(1)
+
+  // Un inconnu qui a le lien voit l'invitation, sans l'adresse ni les jeux.
+  v = await stranger.json('GET', path)
+  expect(v).toMatchObject({ address: '', me: null, plan: null, fans: null, games: [], hostName: 'Jérémy' })
+  await stranger.text('PUT', `${path}/votes`, { votes: {} }, 403)
+  await stranger.text('PUT', `${path}/plan`, { gameIds: [] }, 403)
+
+  // Léa a un compte et une collection, Tom répond sans compte.
+  v = await lea.json('POST', `${path}/rsvp`, coming('Léa'))
+  expect(v.me?.color, 'deux pions de la même couleur').not.toBe('#FFC93C')
+  expect(v.address).toBe('12 rue des Lilas')
+  v = await tom.json('POST', `${path}/rsvp`, { ...coming(' Tom ', '#A9DB7C'), moods: ['ambiance'] })
+  expect(v.me).toMatchObject({ name: 'Tom', account: false, moods: ['ambiance'] })
+  expect(v.participants).toHaveLength(3)
+  v = await tom.json('GET', path)
+  expect(v.me?.name, 'l’invité doit être reconnu à son retour').toBe('Tom')
+  expect(v.candidates).toEqual(expect.arrayContaining([virage.id, babel.id]))
+  expect(v.candidates).not.toContain(duel.id)
+  expect(JSON.stringify(v), 'les identifiants de compte restent privés').not.toContain('userId')
+
+  // L'avis des autres reste caché jusqu'au vote.
+  await lea.text('PUT', `${path}/votes`, { votes: { [virage.id]: 2, [babel.id]: 1 } })
+  v = await tom.json('GET', path)
+  expect(v.fans).toBeNull()
+  expect(v.plan?.slots.map((s) => s.fans)).toEqual([0, 0])
+  await tom.text('PUT', `${path}/votes`, { votes: { [virage.id]: 3 } }, 400)
+  v = await tom.json('PUT', `${path}/votes`, { votes: { [virage.id]: 2, [babel.id]: 1 } })
+  expect(v.fans?.[virage.id]).toHaveLength(2)
+
+  // Le programme : Léa apporte son jeu, celui de l'hôte est sur place.
+  v = await host.json('GET', path)
+  expect(v.plan?.slots).toHaveLength(2)
+  expect(v.plan?.bags.map((b) => b.gameIds)).toEqual([[virage.id]])
+  expect(v.plan?.atHost).toEqual([babel.id])
+  const ics = (await lea.text('GET', agenda)).replaceAll('\r\n ', '')
+  expect(ics).toContain('À apporter pour l’instant : Grand Virage')
+  expect(ics).toContain('LOCATION:12 rue des Lilas')
+  expect(await stranger.text('GET', agenda)).not.toContain('Lilas')
+
+  // Léa annule : son jeu disparaît du programme.
+  const leaId = v.participants.find((p) => p.name === 'Léa')?.id
+  await tom.text('PATCH', `${path}/participants/${leaId}`, { answer: 'no' }, 403)
+  v = await host.json('PATCH', `${path}/participants/${leaId}`, { answer: 'no' })
+  expect(v.plan?.slots.map((s) => s.gameId)).toEqual([babel.id])
+  await host.text('PATCH', `${path}/participants/${leaId}`, { answer: 'yes' })
+
+  // Le soir même : la première partie fige le programme.
+  v = await tom.json('PUT', `${path}/plays/${virage.id}`, { winnerId: leaId })
+  expect(v.plays).toMatchObject([{ gameId: virage.id, winnerId: leaId }])
+  expect(v.pinned).toBe(true)
+  v = await tom.json('DELETE', `${path}/plays/${virage.id}`)
+  expect(v.plays).toEqual([])
+
+  // Tom crée un compte : il retrouve la soirée.
+  await tom.login('tom@example.fr', 'Tom')
+  const evenings = await tom.json<Evening[]>('GET', '/api/events')
+  expect(evenings.map((e) => e.me)).toMatchObject([{ account: true, voted: true }])
+
+  // Annulation.
+  await host.text('PATCH', path, { cancelled: true })
+  await stranger.text('POST', `${path}/rsvp`, coming('X'), 409)
+  expect(await stranger.text('GET', agenda)).toContain('STATUS:CANCELLED')
+  await host.text('DELETE', path, undefined, 204)
+  await host.text('GET', path, undefined, 404)
+})
+
+test('l’hôte change le programme et la liste des invités', async () => {
+  const host = new Phone()
+  await host.login('hote@example.fr', 'Jérémy')
+  const games = []
+  for (const name of ['A', 'B', 'C', 'D', 'E']) games.push(await host.addGame(name, 'ambiance', 2, 8, 20))
+  let v = await host.json<Evening>('POST', '/api/events', night(), 201)
+  const path = `/api/events/${v.slug}`
+  const first = v.plan?.slots[0]?.gameId
+  const found = await host.json<{ alternatives: { gameId: string }[]; games: Game[] }>(
+    'GET',
+    `${path}/alternatives?replace=${first}`,
+  )
+  expect(found.alternatives.map((a) => a.gameId)).toEqual(found.games.map((g) => g.id))
+  expect(found.games.map((g) => g.name)).toEqual(['E'])
+
+  const chosen = [games[4]?.id, games[3]?.id]
+  v = await host.json('PUT', `${path}/plan`, { gameIds: chosen })
+  expect(v).toMatchObject({ pinned: true, plan: { slots: [{ gameId: chosen[0] }, { gameId: chosen[1] }] } })
+  await host.text('PUT', `${path}/plan`, { gameIds: ['constructor'] }, 400)
+  v = await host.json('PUT', `${path}/plan`, { gameIds: [] })
+  expect(v.pinned).toBe(false)
+
+  v = await host.json('POST', `${path}/participants`, { name: 'Mamie' })
+  const mamie = v.participants.find((p) => p.name === 'Mamie')
+  expect(mamie).toMatchObject({ answer: 'yes', account: false })
+  v = await host.json('DELETE', `${path}/participants/${mamie?.id}`)
+  expect(v.participants).toHaveLength(1)
+  await host.text('DELETE', `${path}/participants/${v.me?.id}`, undefined, 400)
+
+  // Un changement partiel garde le reste.
+  v = await host.json('PATCH', path, { title: 'Nuit du jeu' })
+  expect(v).toMatchObject({ title: 'Nuit du jeu', address: '12 rue des Lilas', expectedPlayers: 4 })
+  await host.text('PATCH', path, { tz: 'Mars/Olympus' }, 400)
+})
+
+test('l’aperçu du lien et les pages de l’app', async () => {
+  const phone = new Phone()
+  await phone.login('a@example.fr', `<b>"Zoé $&`)
+  const { slug } = await phone.json<Evening>('POST', '/api/events', night(), 201)
+  const visitor = new Phone()
+  const page = await visitor.text('GET', `/s/${slug}`)
+  expect(page).toContain('property="og:title" content="Soirée jeux chez &#60;b&#62;&#34;Zoé $&#38;"')
+  expect(page).toContain(`https://carton.test/s/${slug}/apercu.png`)
+  expect(page, 'l’aperçu ne doit pas montrer l’adresse').not.toContain('Lilas')
+  const image = await visitor.raw('GET', `/s/${slug}/apercu.png`)
+  expect(image.headers.get('Content-Type')).toBe('image/png')
+  expect(Buffer.from(await image.arrayBuffer()).readUInt32BE(16)).toBe(1200)
+
+  expect(await visitor.text('GET', '/jeux')).not.toContain('og:title')
+  expect(await visitor.text('GET', '/s/inconnu')).not.toContain('og:title')
+  await visitor.text('GET', '/api/rien', undefined, 404)
+  // L'app installée télécharge /index.html : un 404 l'empêcherait de s'installer.
+  await visitor.text('GET', '/index.html')
+  await visitor.text('GET', '/assets/absent.js', undefined, 404)
+  await visitor.text('GET', '/..%2f..%2f..%2fetc/passwd.txt', undefined, 404)
+
+  const icon = await visitor.raw('GET', '/favicon.svg')
+  expect(icon.headers.get('Content-Type')).toBe('image/svg+xml')
+  expect(icon.headers.get('X-Content-Type-Options')).toBe('nosniff')
+  const again = await visitor.raw('GET', '/favicon.svg', undefined, {
+    'If-Modified-Since': icon.headers.get('Last-Modified') ?? '',
+  })
+  expect(again.status).toBe(304)
+})
+
+test('les groupes partagent leurs jeux, et rien ne fuit avant', async () => {
+  const [ana, bob, cleo] = [new Phone(), new Phone(), new Phone()]
+  await ana.login('a@example.fr', 'Ana')
+  await bob.login('b@example.fr', 'Bob')
+  await cleo.login('c@example.fr', 'Cléo')
+  const game = await ana.addGame('Jeu d’Ana', 'ambiance', 2, 8, 20)
+
+  expect(await bob.json('GET', '/api/library')).toEqual([])
+  await bob.text('GET', `/api/games/${game.id}`, undefined, 404)
+  await bob.text('GET', '/api/games/pas-un-identifiant', undefined, 404)
+  await bob.text('PUT', `/api/collection/${game.id}`, undefined, 404)
+  expect(await bob.json('GET', '/api/games?q=ana')).toEqual([])
+
+  const group = await ana.json<Group>('POST', '/api/groups', { name: 'La bande' }, 201)
+  expect(group.members).toMatchObject([{ name: 'Ana', games: 1 }])
+  const seen = await bob.json('GET', `/api/groups/${group.slug}`)
+  expect(seen).toMatchObject({ member: false, count: 1, group: { members: [] } })
+  await bob.text('POST', `/api/groups/${group.slug}/join`, undefined, 204)
+  expect(await bob.json<OwnedGame[]>('GET', '/api/library')).toMatchObject([{ mine: false, owners: [{ name: 'Ana' }] }])
+  expect(await bob.json<Game[]>('GET', '/api/games?q=ana')).toMatchObject([{ id: game.id }])
+
+  // Une soirée de groupe invite ses membres, et eux seuls.
+  const input = { ...night(), groupId: group.id }
+  await cleo.text('POST', '/api/events', input, 404)
+  const v = await ana.json<Evening>('POST', '/api/events', input, 201)
+  expect(v.participants.map((p) => p.answer)).toEqual(['yes', 'pending'])
+
+  // Supprimer son compte efface tout.
+  await ana.text('DELETE', '/api/me', undefined, 204)
+  await bob.text('GET', `/api/events/${v.slug}`, undefined, 404)
+  expect(await bob.json('GET', '/api/library')).toEqual([])
+})
+
+describe('les demandes douteuses', () => {
+  test('sont refusées si elles viennent d’un autre site', async () => {
+    const phone = new Phone()
+    for (const Origin of ['https://ailleurs.example', 'null'])
+      expect((await phone.raw('POST', '/api/auth/logout', undefined, { Origin })).status).toBe(403)
+    expect((await phone.raw('POST', '/api/auth/logout', undefined, { Origin: 'https://carton.test' })).status).toBe(204)
+  })
+
+  test('sont refusées si elles sont mal formées ou trop grosses', async () => {
+    const phone = new Phone()
+    await phone.text('POST', '/api/auth/code', '{', 400)
+    await phone.text('POST', '/api/auth/code', { email: 'a@example.fr', autre: 1 }, 400)
+    await phone.text('POST', '/api/auth/code', { email: 'a'.repeat(70_000) }, 413)
+    await phone.login('a@example.fr', 'Ana')
+    await phone.text('PATCH', '/api/me', { name: 'A\u0000', color: '#FFC93C' }, 400)
+    await phone.text('GET', '/api/bgg/search?q=phare', undefined, 501)
+  })
+})
+
+test('la démo se relance, mais jamais sur une vraie base', async () => {
+  await seedDemo(db)
+  await seedDemo(db)
+  const phone = new Phone()
+  await phone.json('POST', '/api/auth/code', { email: DEMO_EMAIL })
+  await phone.json('POST', '/api/auth/verify', { email: DEMO_EMAIL, code: inbox.get(DEMO_EMAIL) })
+  const v = await phone.json<Evening>('GET', `/api/events/${DEMO_SLUG}`)
+  expect(v.participants).toHaveLength(6)
+  expect(v.plan?.slots).toHaveLength(4)
+  expect(v.candidates).toHaveLength(8)
+  await phone.login('vrai@example.fr', 'Vrai')
+  await expect(seedDemo(db)).rejects.toThrow('vrais comptes')
+})

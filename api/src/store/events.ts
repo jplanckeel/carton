@@ -1,0 +1,267 @@
+import type { Answer, Game, Kind, Play, User } from '../types.ts'
+import { change, type Db, first, many, one, type Queryable, transaction } from './db.ts'
+import { GAME, type GameRow, toGame } from './games.ts'
+
+/** Ce que l'hôte règle pour sa soirée. */
+export interface EventSettings {
+  title: string
+  place: string
+  address: string
+  startsAt: Date
+  endsAt: Date
+  tz: string
+  expectedPlayers: number
+  maxGameMin: number
+  kinds: Kind[]
+  cancelled: boolean
+}
+
+/** Une soirée jeux, telle qu'elle est enregistrée. */
+export interface Event extends EventSettings {
+  id: string
+  slug: string
+  groupId: string | null
+  hostId: string
+  /** null : programme automatique. */
+  planGameIds: string[] | null
+  /** Numéro de version, pour les agendas. */
+  sequence: number
+}
+
+/** Une personne invitée à une soirée, avec ou sans compte. */
+export interface Participant {
+  id: string
+  userId: string | null
+  name: string
+  color: string
+  answer: Answer
+  moods: Kind[]
+  voted: boolean
+}
+
+const EVENT = `e.id, e.slug, e.group_id AS "groupId", e.host_id AS "hostId", e.title, e.place, e.address,
+  e.starts_at AS "startsAt", e.ends_at AS "endsAt", e.tz, e.expected_players AS "expectedPlayers",
+  e.max_game_min AS "maxGameMin", e.kinds, e.plan_game_ids AS "planGameIds", e.cancelled, e.sequence`
+
+/** Crée une soirée. L'hôte y participe d'office et les membres du groupe sont invités. */
+export function createEvent(
+  db: Db,
+  e: Omit<EventSettings, 'cancelled'> & { slug: string; groupId: string | null },
+  host: User,
+): Promise<Event> {
+  return transaction(db, async (tx) => {
+    const event = await one<Event>(
+      tx,
+      `INSERT INTO events AS e (slug, group_id, host_id, title, place, address, starts_at, ends_at, tz, expected_players, max_game_min, kinds)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING ${EVENT}`,
+      [
+        e.slug,
+        e.groupId,
+        host.id,
+        e.title,
+        e.place,
+        e.address,
+        e.startsAt,
+        e.endsAt,
+        e.tz,
+        e.expectedPlayers,
+        e.maxGameMin,
+        e.kinds,
+      ],
+    )
+    await tx.query(`INSERT INTO participants (event_id, user_id, name, color, answer) VALUES ($1, $2, $3, $4, 'yes')`, [
+      event.id,
+      host.id,
+      host.name,
+      host.color,
+    ])
+    if (event.groupId)
+      await tx.query(
+        `INSERT INTO participants (event_id, user_id, name, color)
+         SELECT $1, u.id, u.name, u.color FROM group_members m JOIN users u ON u.id = m.user_id
+         WHERE m.group_id = $2 AND u.id <> $3`,
+        [event.id, event.groupId, host.id],
+      )
+    return event
+  })
+}
+
+/**
+ * Modifie une soirée et augmente son numéro de version, pour que les agendas
+ * prennent le changement en compte.
+ */
+export const updateEvent = (db: Queryable, id: string, e: EventSettings) =>
+  one<Event>(
+    db,
+    `UPDATE events e SET title=$2, place=$3, address=$4, starts_at=$5, ends_at=$6, tz=$7, expected_players=$8,
+       max_game_min=$9, kinds=$10, cancelled=$11, sequence = sequence + 1
+     WHERE e.id = $1 RETURNING ${EVENT}`,
+    [
+      id,
+      e.title,
+      e.place,
+      e.address,
+      e.startsAt,
+      e.endsAt,
+      e.tz,
+      e.expectedPlayers,
+      e.maxGameMin,
+      e.kinds,
+      e.cancelled,
+    ],
+  )
+
+/** Fixe le programme choisi par l'hôte ; null revient à l'automatique. */
+export const setPlan = (db: Queryable, eventId: string, gameIds: string[] | null) =>
+  change(db, 'UPDATE events SET plan_game_ids = $2::uuid[] WHERE id = $1', [eventId, gameIds])
+
+export const deleteEvent = (db: Queryable, id: string) => change(db, 'DELETE FROM events WHERE id = $1', [id])
+
+/** Renvoie une soirée par son lien. */
+export const eventBySlug = (db: Queryable, slug: string) =>
+  one<Event>(db, `SELECT ${EVENT} FROM events e WHERE e.slug = $1`, [slug])
+
+/** Liste les soirées à venir (et celles du mois passé) d'un compte ou d'un invité. */
+export const eventsFor = (db: Queryable, userId: string | null, guest: Buffer | null) =>
+  many<Event>(
+    db,
+    `SELECT ${EVENT} FROM events e
+     WHERE e.ends_at > now() - interval '30 days' AND EXISTS (
+       SELECT 1 FROM participants p WHERE p.event_id = e.id AND (p.user_id = $1 OR p.guest_hash = $2))
+     ORDER BY e.starts_at LIMIT 50`,
+    [userId, guest],
+  )
+
+export async function hostName(db: Queryable, event: Event): Promise<string> {
+  return (await one<{ name: string }>(db, 'SELECT name FROM users WHERE id = $1', [event.hostId])).name
+}
+
+// ---- Participants
+
+const PERSON = `id, user_id AS "userId", name, color, answer, moods, voted_at IS NOT NULL AS voted`
+
+/** Liste les personnes invitées, dans l'ordre d'arrivée. */
+export const participants = (db: Queryable, eventId: string) =>
+  many<Participant>(db, `SELECT ${PERSON} FROM participants WHERE event_id = $1 ORDER BY created_at, name`, [eventId])
+
+/** Retrouve la personne qui consulte la soirée. */
+export const findParticipant = (db: Queryable, eventId: string, userId: string | null, guest: Buffer | null) =>
+  first<Participant>(
+    db,
+    `SELECT ${PERSON} FROM participants
+     WHERE event_id = $1 AND (user_id = $2 OR guest_hash = $3) ORDER BY user_id NULLS LAST LIMIT 1`,
+    [eventId, userId, guest],
+  )
+
+export async function addParticipant(
+  db: Queryable,
+  eventId: string,
+  p: Omit<Participant, 'id' | 'voted'>,
+  guest: Buffer | null = null,
+) {
+  await db.query(
+    `INSERT INTO participants (event_id, user_id, guest_hash, name, color, answer, moods) VALUES ($1,$2,$3,$4,$5,$6,$7)`,
+    [eventId, p.userId, guest, p.name, p.color, p.answer, p.moods],
+  )
+}
+
+/** Change le prénom, le pion, la réponse et les envies. */
+export const updateParticipant = (db: Queryable, p: Omit<Participant, 'userId' | 'voted'>) =>
+  change(db, 'UPDATE participants SET name=$2, color=$3, answer=$4, moods=$5 WHERE id = $1', [
+    p.id,
+    p.name,
+    p.color,
+    p.answer,
+    p.moods,
+  ])
+
+export const removeParticipant = (db: Queryable, eventId: string, id: string) =>
+  change(db, 'DELETE FROM participants WHERE id = $1 AND event_id = $2', [id, eventId])
+
+/** Rattache à un compte les soirées suivies comme invité. */
+export async function claimGuest(db: Queryable, userId: string, guest: Buffer) {
+  await db.query(
+    `UPDATE participants p SET user_id = $1, guest_hash = NULL
+     WHERE p.guest_hash = $2 AND p.user_id IS NULL
+       AND NOT EXISTS (SELECT 1 FROM participants q WHERE q.event_id = p.event_id AND q.user_id = $1)`,
+    [userId, guest],
+  )
+}
+
+// ---- Votes, jeux et parties
+
+/** Enregistre les votes d'une personne. */
+export function saveVotes(db: Db, participantId: string, votes: [gameId: string, value: number][]): Promise<void> {
+  return transaction(db, async (tx) => {
+    for (const [gameId, value] of votes)
+      await tx.query(
+        `INSERT INTO votes (participant_id, game_id, value) VALUES ($1, $2, $3)
+         ON CONFLICT (participant_id, game_id) DO UPDATE SET value = $3`,
+        [participantId, gameId, value],
+      )
+    await tx.query('UPDATE participants SET voted_at = coalesce(voted_at, now()) WHERE id = $1', [participantId])
+  })
+}
+
+/** Renvoie jeu -> participant -> vote. */
+export async function votes(db: Queryable, eventId: string): Promise<Map<string, Map<string, number>>> {
+  const rows = await many<{ game: string; who: string; value: number }>(
+    db,
+    `SELECT v.game_id AS game, v.participant_id AS who, v.value
+     FROM votes v JOIN participants p ON p.id = v.participant_id WHERE p.event_id = $1`,
+    [eventId],
+  )
+  const out = new Map<string, Map<string, number>>()
+  for (const { game, who, value } of rows) {
+    const by = out.get(game) ?? new Map<string, number>()
+    out.set(game, by.set(who, value))
+  }
+  return out
+}
+
+/** Renvoie les jeux des participants non absents et, pour chacun, qui le possède. */
+export async function eventGames(
+  db: Queryable,
+  eventId: string,
+): Promise<{ games: Game[]; owners: Map<string, string[]> }> {
+  const rows = await many<GameRow & { who: string }>(
+    db,
+    `SELECT p.id AS who, ${GAME} FROM participants p
+     JOIN collection c ON c.user_id = p.user_id JOIN games g ON g.id = c.game_id
+     WHERE p.event_id = $1 AND p.answer <> 'no' ORDER BY g.name, p.created_at`,
+    [eventId],
+  )
+  const games: Game[] = []
+  const owners = new Map<string, string[]>()
+  for (const { who, ...row } of rows) {
+    const known = owners.get(row.id)
+    if (known) known.push(who)
+    else {
+      games.push(toGame(row))
+      owners.set(row.id, [who])
+    }
+  }
+  return { games, owners }
+}
+
+/** Note une partie terminée. */
+export async function savePlay(db: Queryable, eventId: string, gameId: string, winnerId: string | null) {
+  await db.query(
+    `INSERT INTO plays (event_id, game_id, winner_id) VALUES ($1,$2,$3)
+     ON CONFLICT (event_id, game_id) DO UPDATE SET winner_id = $3`,
+    [eventId, gameId, winnerId],
+  )
+}
+
+/** Annule une partie terminée. */
+export const deletePlay = (db: Queryable, eventId: string, gameId: string) =>
+  change(db, 'DELETE FROM plays WHERE event_id = $1 AND game_id = $2', [eventId, gameId])
+
+/** Liste les parties terminées. */
+export const plays = (db: Queryable, eventId: string) =>
+  many<Play>(
+    db,
+    `SELECT game_id AS "gameId", winner_id AS "winnerId", finished_at AS "finishedAt"
+     FROM plays WHERE event_id = $1 ORDER BY finished_at`,
+    [eventId],
+  )

@@ -1,0 +1,49 @@
+# Décisions
+
+Chaque entrée dit ce qui a été choisi, pourquoi, et ce que ça coûte.
+
+## Un compte seulement pour ceux qui ont des jeux ou qui invitent
+
+Un compte à créer juste pour dire « je viens », c'est assez pour ne pas répondre. Un invité a donc un prénom, un pion et un cookie.
+
+Le prix : s'il ouvre le lien depuis un autre téléphone, il est inconnu et répond une deuxième fois. L'hôte peut retirer le doublon. Même chose sur iPhone entre Safari et l'app installée, qui ne partagent pas leurs cookies.
+
+## Une connexion par code, sans mot de passe
+
+Rien à retenir, rien à voler, et pas d'écran « mot de passe oublié ». Un code plutôt qu'un lien : sur téléphone, le lien s'ouvre souvent dans le navigateur de la messagerie, pas là où on a commencé.
+
+Le prix : sans envoi d'email, personne n'entre. Le serveur refuse donc de démarrer en production sans SMTP.
+
+## Les votes des autres sont cachés jusqu'au sien
+
+Sinon, tout le monde suit les deux premiers. Le contrôle est dans l'API.
+
+## Un lien WhatsApp plutôt que l'API WhatsApp Business
+
+`wa.me` ouvre WhatsApp avec le message prêt, et la personne choisit à qui l'envoyer. C'est gratuit, sans validation de Meta, et rien ne part sans elle.
+
+Le prix : Carton ne peut pas envoyer de rappel tout seul.
+
+## Google Agenda par lien, les autres par fichier `.ics`
+
+Aucune autorisation à demander sur le compte Google. Le fichier garde le même identifiant et un numéro de version, ce qui permet à beaucoup d'agendas de remplacer la soirée au lieu de la doubler.
+
+Le prix : un changement d'heure n'arrive pas tout seul dans l'agenda. Un abonnement (`webcal`) le ferait, mais il ajoute un agenda entier au téléphone pour une seule soirée.
+
+## TypeScript partout
+
+Un seul langage et les mêmes outils pour l'API et l'app, qui partagent la définition des réponses : un champ renommé d'un côté se voit à la vérification de l'autre. Node exécute directement les fichiers `.ts`, donc il n'y a rien à compiler côté serveur. Hono sert les routes, et Zod contrôle la forme de ce qui arrive.
+
+Le prix : une image plus lourde qu'un programme compilé, et quelques écritures de TypeScript interdites (`enum`, par exemple).
+
+## SQL écrit à la main
+
+Peu de tables, des requêtes précises : `pg` suffit. Les migrations sont dans le programme et s'appliquent au démarrage, une seule instance à la fois.
+
+## Des boîtes dessinées quand il n'y a pas d'image
+
+Les images de boîtes appartiennent aux éditeurs. Une fiche faite à la main reçoit une couverture dessinée à partir de son nom. Seules celles de BoardGameGeek s'affichent, depuis leur serveur et selon leurs conditions.
+
+## Les limites d'essais sont en mémoire
+
+Suffisant pour une instance. À déplacer dans PostgreSQL ou Redis si Carton tourne un jour sur plusieurs.
