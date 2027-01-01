@@ -54,6 +54,8 @@ export async function seedDemo(db: Db): Promise<void> {
     const found = await games.searchGames(db, host.id, game.name)
     const known = found.find((g) => g.name === game.name && g.imageUrl === game.imageUrl)
     const { id } = known ?? (await games.createGame(db, game))
+    // Une base de démo plus ancienne n'a pas encore les mots-clés.
+    await db.query('UPDATE games SET tags = $2 WHERE id = $1', [id, game.tags])
     for (const owner of owners) await games.addToCollection(db, user(owner).id, id)
     catalog.push({ id, votes })
   }

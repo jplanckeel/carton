@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { day, hour, moment, nextFriday, span } from './dates'
 import { search, understand } from './search'
 import { bagText, googleCalendar, invitationText, listText, outlookCalendar, pickedText, whatsapp } from './share'
-import { list, minutes, of } from './text'
+import { flavors, list, minutes, of, rulesVideo } from './text'
 import type { Evening, Game, OwnedGame } from './types'
 
 beforeAll(() => {
@@ -23,6 +23,7 @@ const game = (name: string, more: Partial<OwnedGame> = {}): OwnedGame => ({
   minAge: 8,
   steps: [],
   contents: [],
+  tags: [],
   imageUrl: '',
   bg: '',
   fg: '',
@@ -83,6 +84,7 @@ const evening: Evening = {
   },
   pinned: false,
   plays: [],
+  played: {},
 }
 
 describe('texte', () => {
@@ -181,4 +183,9 @@ describe('partage', () => {
     expect(g.get('details')).toContain('À apporter pour l’instant : Songes et Virage')
     expect(new URL(outlookCalendar(evening)).searchParams.get('subject')).toBe('Soirée jeux chez Jérémy')
   })
+})
+
+it('décrit un jeu en quelques mots', () => {
+  expect(flavors(game('Renard', { tags: ['roles', 'bluff'] }))).toEqual(['Ambiance', 'Rôles secrets', 'Bluff'])
+  expect(new URL(rulesVideo('Chat & Cie')).searchParams.get('search_query')).toBe('Chat & Cie règle du jeu')
 })

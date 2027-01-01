@@ -342,6 +342,24 @@ export async function savePlay(db: Queryable, eventId: string, gameId: string, w
 export const deletePlay = (db: Queryable, eventId: string, gameId: string) =>
   change(db, 'DELETE FROM plays WHERE event_id = $1 AND game_id = $2', [eventId, gameId])
 
+/** Compte les parties jouées par cette personne à d'autres soirées : jeu -> nombre. */
+export async function playedBefore(
+  db: Queryable,
+  eventId: string,
+  userId: string | null,
+  guest: Buffer | null,
+): Promise<Record<string, number>> {
+  const rows = await many<{ game: string; times: number }>(
+    db,
+    `SELECT y.game_id AS game, count(DISTINCT y.event_id)::int AS times
+     FROM plays y JOIN participants p ON p.event_id = y.event_id
+     WHERE y.event_id <> $1 AND p.answer IN ('yes', 'maybe') AND (p.user_id = $2 OR p.guest_hash = $3)
+     GROUP BY y.game_id`,
+    [eventId, userId, guest],
+  )
+  return Object.fromEntries(rows.map((r) => [r.game, r.times]))
+}
+
 /** Liste les parties terminées. */
 export const plays = (db: Queryable, eventId: string) =>
   many<Play>(

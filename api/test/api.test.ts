@@ -13,6 +13,7 @@ import { DEMO_EMAIL, DEMO_SLUG, seedDemo } from '../src/demo/seed.ts'
 import { createApp } from '../src/http/app.ts'
 import { Limiter } from '../src/http/limit.ts'
 import { type Db, openDb } from '../src/store/db.ts'
+import { completeImports } from '../src/store/games.ts'
 import type { Evening, Game, Group, Kind, OwnedGame, User } from '../src/types.ts'
 
 const DATABASE_URL = process.env.TEST_DATABASE_URL
@@ -333,6 +334,50 @@ test('plusieurs dates : les invités votent, l’hôte retient la meilleure', as
   expect(answers()).toMatchObject({ Léa: 'no', Tom: 'yes' })
   v = await host.json('PATCH', path, { dates: [span(6), span(7)] })
   expect(answers()).toMatchObject({ Léa: 'yes', Tom: 'yes', Max: 'no' })
+})
+
+test('la fiche aide à choisir : mots-clés et parties déjà jouées', async () => {
+  const [host, tom] = [new Phone(), new Phone()]
+  await host.login('hote@example.fr', 'Jérémy')
+  const card = { name: 'Renard', kind: 'ambiance', weight: 'facile', minPlayers: 2, maxPlayers: 8, duration: 20 }
+  const game = await host.json<Game>('POST', '/api/games', { ...card, tags: ['bluff', 'roles'] }, 201)
+  expect(game.tags).toEqual(['bluff', 'roles'])
+  expect(game.rating).toBeUndefined()
+  await host.text('POST', '/api/games', { ...card, tags: ['inconnu'] }, 400)
+  await host.text('POST', '/api/games', { ...card, tags: ['bluff', 'roles', 'mots', 'des', 'mime'] }, 400)
+
+  const first = await host.json<Evening>('POST', '/api/events', night(), 201)
+  await tom.json('POST', `/api/events/${first.slug}/rsvp`, coming('Tom'))
+  let v = await host.json<Evening>('PUT', `/api/events/${first.slug}/plays/${game.id}`, { winnerId: null })
+  expect(v.played, 'la soirée en cours ne compte pas').toEqual({})
+
+  const second = await host.json<Evening>('POST', '/api/events', night(), 201)
+  expect(second.played).toEqual({ [game.id]: 1 })
+  // Tom est reconnu par son cookie. Mamie n'était pas là, et ne voit pas les parties des autres.
+  v = await tom.json('POST', `/api/events/${second.slug}/rsvp`, coming('Tom'))
+  expect(v.played).toEqual({ [game.id]: 1 })
+  v = await new Phone().json('POST', `/api/events/${second.slug}/rsvp`, coming('Mamie'))
+  expect(v.played).toEqual({})
+})
+
+test('les fiches déjà importées sont complétées une seule fois', async () => {
+  const phone = new Phone()
+  await phone.login('a@example.fr', 'Ana')
+  const game = await phone.addGame('Ancien', 'ambiance', 2, 8, 20)
+  await db.query('UPDATE games SET bgg_id = 42 WHERE id = $1', [game.id])
+  let calls = 0
+  const bgg = new Bgg('jeton')
+  bgg.game = async () => {
+    calls++
+    return { ...game, tags: ['bluff'], rating: { average: 7.5, voters: 1234 } }
+  }
+  await completeImports(db, bgg, 0)
+  await completeImports(db, bgg, 0)
+  expect(calls).toBe(1)
+  expect(await phone.json('GET', `/api/games/${game.id}`)).toMatchObject({
+    tags: ['bluff'],
+    rating: { average: 7.5, voters: 1234 },
+  })
 })
 
 test('l’aperçu du lien et les pages de l’app', async () => {

@@ -2,6 +2,24 @@
 
 export type Answer = 'pending' | 'yes' | 'maybe' | 'no'
 export type Kind = 'ambiance' | 'strategie' | 'cooperatif'
+/** Ce qu'on fait dans un jeu, en un mot. */
+export type Tag =
+  | 'bluff'
+  | 'roles'
+  | 'enquete'
+  | 'mots'
+  | 'dessin'
+  | 'mime'
+  | 'questions'
+  | 'adresse'
+  | 'rapidite'
+  | 'memoire'
+  | 'des'
+  | 'encheres'
+  | 'negociation'
+  | 'construction'
+  | 'equipes'
+  | 'elimination'
 export type Weight = 'facile' | 'moyen' | 'costaud'
 /** 0 : pas ce soir, 1 : ça me va, 2 : très envie. */
 export type Vote = 0 | 1 | 2
@@ -30,6 +48,9 @@ export interface Game {
   minAge: number
   steps: string[]
   contents: string[]
+  tags: Tag[]
+  /** La note donnée par la communauté de BoardGameGeek. */
+  rating?: { average: number; voters: number }
   imageUrl: string
   bg: string
   fg: string
@@ -141,6 +162,8 @@ export interface Evening {
   plan: Plan | null
   pinned: boolean
   plays: Play[]
+  /** Combien de fois la personne a déjà joué à chaque jeu, lors d'autres soirées. */
+  played: Record<string, number>
 }
 
 export interface EveningInput {
@@ -179,6 +202,7 @@ export interface GameInput {
   learn: number
   minAge: number
   steps: string[]
+  tags: Tag[]
   barcode: string
 }
 

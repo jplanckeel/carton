@@ -1,3 +1,5 @@
+import { setTimeout as wait } from 'node:timers/promises'
+import type { Bgg } from '../bgg.ts'
 import type { Game, OwnedGame } from '../types.ts'
 import { change, type Db, first, many, one, type Queryable, transaction } from './db.ts'
 
@@ -5,13 +7,23 @@ import { change, type Db, first, many, one, type Queryable, transaction } from '
 export const GAME = `g.id, g.bgg_id AS "bggId", g.barcode, g.name, g.pitch, g.kind, g.weight,
   g.min_players AS "minPlayers", g.max_players AS "maxPlayers", g.best_players AS "bestPlayers",
   g.duration_min AS duration, g.learn_min AS learn, g.min_age AS "minAge", g.steps, g.contents,
+  g.tags, g.bgg_average AS "bggAverage", g.bgg_voters AS "bggVoters",
   g.image_url AS "imageUrl", g.bg, g.fg, g.spine, g.spine_fg AS "spineFg"`
 
-export type GameRow = Omit<Game, 'bggId'> & { bggId: number | null }
+export type GameRow = Omit<Game, 'bggId' | 'rating'> & {
+  bggId: number | null
+  bggAverage: number | null
+  bggVoters: number | null
+}
 
 /** Enlève de la fiche ce qui est vide et facultatif. */
-export function toGame({ bggId, barcode, ...game }: GameRow): Game {
-  return { ...game, ...(bggId !== null && { bggId }), ...(barcode && { barcode }) }
+export function toGame({ bggId, barcode, bggAverage, bggVoters, ...game }: GameRow): Game {
+  return {
+    ...game,
+    ...(bggId !== null && { bggId }),
+    ...(barcode && { barcode }),
+    ...(bggAverage && bggVoters && { rating: { average: bggAverage, voters: bggVoters } }),
+  }
 }
 
 // Limite la recherche aux fiches communes, aux siennes et à celles que
@@ -64,8 +76,9 @@ export function createGame(db: Db, g: Omit<Game, 'id'>, { createdBy, owner }: Ga
     const row = await one<GameRow>(
       tx,
       `INSERT INTO games AS g (bgg_id, barcode, name, pitch, kind, weight, min_players, max_players, best_players,
-         duration_min, learn_min, min_age, steps, contents, image_url, bg, fg, spine, spine_fg, created_by)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20)
+         duration_min, learn_min, min_age, steps, contents, image_url, bg, fg, spine, spine_fg, created_by,
+         tags, bgg_average, bgg_voters)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23)
        ON CONFLICT (bgg_id) DO UPDATE SET image_url = excluded.image_url
        RETURNING ${GAME}`,
       [
@@ -89,11 +102,36 @@ export function createGame(db: Db, g: Omit<Game, 'id'>, { createdBy, owner }: Ga
         g.spine,
         g.spineFg,
         createdBy ?? null,
+        g.tags,
+        g.rating?.average ?? null,
+        g.rating?.voters ?? null,
       ],
     )
     if (owner) await addToCollection(tx, owner, row.id)
     return toGame(row)
   })
+}
+
+/**
+ * Complète les fiches importées avant l'arrivée des mots-clés et de la note.
+ * Une à la fois, avec une pause : BoardGameGeek demande d'espacer les appels.
+ */
+export async function completeImports(db: Db, bgg: Bgg, pause = 2000): Promise<void> {
+  if (!bgg.enabled) return
+  const rows = await many<{ id: string; bggId: number }>(
+    db,
+    'SELECT id, bgg_id AS "bggId" FROM games WHERE bgg_id IS NOT NULL AND bgg_voters IS NULL ORDER BY created_at',
+  )
+  for (const { id, bggId } of rows) {
+    const { tags, rating } = await bgg.game(bggId)
+    await db.query('UPDATE games SET tags = $2, bgg_average = $3, bgg_voters = $4 WHERE id = $1', [
+      id,
+      tags,
+      rating?.average ?? 0,
+      rating?.voters ?? 0,
+    ])
+    await wait(pause)
+  }
 }
 
 export async function addToCollection(db: Queryable, userId: string, gameId: string) {
