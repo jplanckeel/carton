@@ -24,7 +24,7 @@ export function PawnPicker({ value, onChange, taken = {} }: Props) {
             aria-label={`${COLOR_NAMES[c]}${owner ? `, déjà pris par ${owner}` : ''}`}
             disabled={Boolean(owner) && !on && !full}
             onClick={() => onChange(c)}
-            className={`flex h-17 flex-col items-center justify-center gap-px rounded-[22px] border-3 bg-hero-2 text-sm font-semibold text-white disabled:opacity-55 ${on ? 'border-sun' : 'border-transparent'}`}
+            className={`flex h-17 flex-col items-center justify-center gap-px rounded-slot border-3 bg-hero-2 text-label font-semibold text-white disabled:opacity-55 ${on ? 'border-sun' : 'border-transparent'}`}
           >
             <Pawn color={c} size={34} />
             {owner && !on && <span className="max-w-full truncate px-1">{owner}</span>}

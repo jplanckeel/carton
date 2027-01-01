@@ -4,6 +4,7 @@ import { getCookie } from 'hono/cookie'
 import { z } from 'zod'
 import { PAWN_COLORS } from '../domain/rules.ts'
 import { log } from '../log.ts'
+import { NAME } from '../site.ts'
 import * as accounts from '../store/accounts.ts'
 import { claimGuest } from '../store/events.ts'
 import {
@@ -43,9 +44,9 @@ export function accountRoutes(s: Services) {
     limit(s, `code:${email}`, 5, 15 * MINUTE)
     const code = String(randomInt(1_000_000)).padStart(6, '0')
     await accounts.saveLoginCode(db, email, hash(`${email}:${code}`), CODE_TTL)
-    const text = `Bonjour,\n\nVoici ton code pour entrer dans Carton : ${code}\n\nIl est valable 10 minutes. Si tu n'as rien demandé, ignore cet email.\n`
+    const text = `Bonjour,\n\nVoici ton code pour entrer dans ${NAME} : ${code}\n\nIl est valable 10 minutes. Si tu n'as rien demandé, ignore cet email.\n`
     try {
-      await s.sendMail(email, `${code} est ton code Carton`, text)
+      await s.sendMail(email, `${code} est ton code ${NAME}`, text)
     } catch (err) {
       log.error("envoi d'email", { err })
       throw new ApiError(502, 'email', 'L’email n’est pas parti. Réessaie dans un instant.')

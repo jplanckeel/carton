@@ -10,6 +10,7 @@ import { ApiError, notFound, respondError, tooBig } from './errors.ts'
 import { eventRoutes } from './events.ts'
 import { gameRoutes } from './games.ts'
 import { groupRoutes } from './groups.ts'
+import { isPrivatePath, seoRoutes } from './seo.ts'
 import { shareRoutes } from './share.ts'
 import { webRoutes } from './web.ts'
 
@@ -45,6 +46,7 @@ export function createApp(s: Services) {
     c.header('Content-Security-Policy', CSP)
     if (!s.config.dev) c.header('Strict-Transport-Security', 'max-age=31536000')
     if (c.req.path.startsWith('/api/')) c.header('Cache-Control', 'no-store')
+    if (isPrivatePath(c.req.path)) c.header('X-Robots-Tag', 'noindex')
     // Refuse les écritures venues d'un autre site.
     const origin = c.req.header('Origin')
     if (origin && c.req.method !== 'GET' && c.req.method !== 'HEAD') {
@@ -75,6 +77,7 @@ export function createApp(s: Services) {
 
   app.route('/api', api)
   app.route('/', shareRoutes(s))
+  app.route('/', seoRoutes(s))
   if (s.config.webDir) app.route('/', webRoutes(s))
   return app
 }

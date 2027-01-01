@@ -45,7 +45,7 @@ export function Cover({ game, className = '', alt = '' }: Props) {
             for (const fn of watchers) fn()
           }}
           onError={() => setBroken(game.imageUrl)}
-          className="absolute inset-0 m-auto block rounded-[4px] object-contain"
+          className="absolute inset-0 m-auto block rounded-box object-contain"
           style={{ width: `${w * 100}%`, height: `${h * 100}%` }}
         />
       </span>

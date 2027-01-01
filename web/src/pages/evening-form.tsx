@@ -16,7 +16,7 @@ import type { DateSpan, Evening, EveningInput, Group, Kind } from '@/lib/types'
 import { Cover } from '@/ui/cover'
 import { Account } from '@/ui/gate'
 import { Field, Page, Primary, Round, RoundLink, Secondary, Segmented, Sheet, useToast } from '@/ui/kit'
-import { PAWN_COLORS, Pawn } from '@/ui/pawn'
+import { PAWN_COLORS, Pawn, WHITE } from '@/ui/pawn'
 import { useCurrentEvening } from './evening'
 
 interface Slot {
@@ -148,7 +148,7 @@ function Fields({ form, set, groups }: { form: Form; set: (more: Partial<Form>) 
         autoComplete="street-address"
       />
       <div className="mt-1 -mb-1 flex items-center justify-between">
-        <span className="text-xl font-bold">Vous serez {form.players}</span>
+        <span className="text-action">Vous serez {form.players}</span>
         <span className="flex gap-1.5">
           <Round
             label="Un joueur de moins"
@@ -181,8 +181,8 @@ function Fields({ form, set, groups }: { form: Form; set: (more: Partial<Form>) 
             <Pawn
               color={
                 i < form.players
-                  ? PAWN_COLORS[i % 8] === '#F5F1FF'
-                    ? '#C9BBFF'
+                  ? PAWN_COLORS[i % 8] === WHITE
+                    ? 'var(--lilac)'
                     : (PAWN_COLORS[i % 8] ?? '')
                   : 'var(--seat-3)'
               }
@@ -191,14 +191,14 @@ function Fields({ form, set, groups }: { form: Form; set: (more: Partial<Form>) 
           </button>
         ))}
       </div>
-      <span className="-mb-2 text-xl font-bold">Une partie dure au plus</span>
+      <span className="-mb-2 text-action">Une partie dure au plus</span>
       <Segmented
         label="Durée maximale d’une partie"
         options={times.map((t) => ({ id: t, label: minutes(t) }))}
         value={form.max}
         onChange={(max) => set({ max })}
       />
-      <span className="-mb-2 text-xl font-bold">Plutôt quel genre ?</span>
+      <span className="-mb-2 text-action">Plutôt quel genre ?</span>
       {/* biome-ignore lint/a11y/useSemanticElements: un fieldset casserait la grille */}
       <div role="group" aria-label="Genres" className="flex gap-2">
         {KINDS.map((k) => {
@@ -209,7 +209,7 @@ function Fields({ form, set, groups }: { form: Form; set: (more: Partial<Form>) 
               type="button"
               aria-pressed={on}
               onClick={() => set({ kinds: on ? form.kinds.filter((x) => x !== k.id) : [...form.kinds, k.id] })}
-              className={`token h-12.5 flex-1 px-1 text-base font-bold ${on ? 'rounded-[14px] bg-sun text-night' : 'rounded-[25px] bg-soft text-ink'}`}
+              className={`token h-12.5 flex-1 px-1 text-body font-bold ${on ? 'rounded-thumb bg-sun text-night' : 'rounded-row bg-soft text-ink'}`}
             >
               {k.label}
             </button>
@@ -218,7 +218,7 @@ function Fields({ form, set, groups }: { form: Form; set: (more: Partial<Form>) 
       </div>
       {groups && groups.length > 0 && (
         <>
-          <span className="-mb-2 text-xl font-bold">Qui est invité ?</span>
+          <span className="-mb-2 text-action">Qui est invité ?</span>
           <div className="flex flex-col gap-2">
             {[
               ...groups.map((g) => ({
@@ -235,10 +235,10 @@ function Fields({ form, set, groups }: { form: Form; set: (more: Partial<Form>) 
                   type="button"
                   aria-pressed={on}
                   onClick={() => set({ groupId: g.id })}
-                  className={`flex min-h-13 items-center justify-between gap-3 rounded-[20px] px-4.5 text-left text-[17px] font-bold ${on ? 'bg-primary text-primary-ink' : 'bg-soft text-ink'}`}
+                  className={`flex min-h-13 items-center justify-between gap-3 rounded-field px-4.5 text-left text-control ${on ? 'bg-primary text-primary-ink' : 'bg-soft text-ink'}`}
                 >
                   {g.name}
-                  <span className="text-[15px] font-medium">{g.note}</span>
+                  <span className="text-detail font-medium">{g.note}</span>
                 </button>
               )
             })}
@@ -307,8 +307,8 @@ function NewEvening() {
             {error || create.error?.message}
           </p>
         )}
-        <div className="-mx-5 mt-2 -mb-32 flex flex-col gap-3.25 rounded-t-[36px] bg-hero px-5 pt-4.5 pb-[max(1.4rem,env(safe-area-inset-bottom))] text-white sm:mx-0 sm:mb-0 sm:rounded-[36px]">
-          <p aria-live="polite" className="text-[21px] font-bold">
+        <div className="-mx-5 mt-2 -mb-32 flex flex-col gap-3.25 rounded-t-panel bg-hero px-5 pt-4.5 pb-[max(1.4rem,env(safe-area-inset-bottom))] text-white sm:mx-0 sm:mb-0 sm:rounded-panel">
+          <p aria-live="polite" className="text-action">
             {shelf.length === 0
               ? 'Les invités ajouteront leurs jeux'
               : fits.size === 0
@@ -323,7 +323,7 @@ function NewEvening() {
                   className="transition duration-300 ease-out"
                   style={fits.has(g.id) ? undefined : { opacity: 0.2, transform: 'scale(0.8)' }}
                 >
-                  <Cover game={g} alt={g.name} className="w-full rounded-md" />
+                  <Cover game={g} alt={g.name} className="w-full rounded-box" />
                 </div>
               ))}
             </div>
@@ -428,7 +428,7 @@ function EditEvening({ evening }: { evening: Evening }) {
           title={confirm === 'cancel' ? 'Annuler la soirée ?' : 'Supprimer la soirée ?'}
           onClose={() => setConfirm(null)}
         >
-          <p className="mb-4 text-lg">
+          <p className="mb-4 text-lead">
             {confirm === 'cancel'
               ? 'Le lien dira que la soirée est annulée. Pense à prévenir le groupe.'
               : 'Le lien ne marchera plus. Les réponses et les votes seront effacés, sans retour possible.'}
@@ -463,12 +463,12 @@ function People({ evening }: { evening: Evening }) {
   }
   return (
     <section className="mt-4 flex flex-col gap-2">
-      <h2 className="text-2xl font-extrabold">Les invités</h2>
+      <h2 className="text-section">Les invités</h2>
       <ul className="flex flex-col">
         {evening.participants.map((p) => (
           <li key={p.id} className="flex min-h-13 items-center gap-3">
             <Pawn color={p.color} size={28} outline={p.answer === 'pending'} />
-            <span className="flex-1 text-lg font-bold">{p.name}</span>
+            <span className="flex-1 text-strong">{p.name}</span>
             {!p.host && (
               <Round
                 label={`Retirer ${p.name}`}
@@ -496,7 +496,7 @@ function People({ evening }: { evening: Evening }) {
           type="submit"
           aria-label="Ajouter"
           disabled={add.isPending}
-          className="token flex w-16 items-center justify-center rounded-[20px] bg-sun text-night"
+          className="token flex w-16 items-center justify-center rounded-field bg-sun text-night"
         >
           <Plus size={24} strokeWidth={2.6} />
         </button>

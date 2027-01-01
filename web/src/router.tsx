@@ -1,4 +1,6 @@
-import { createBrowserRouter, Outlet, ScrollRestoration } from 'react-router'
+import { useLayoutEffect } from 'react'
+import { createBrowserRouter, Outlet, ScrollRestoration, useLocation } from 'react-router'
+import { NAME, publicPage } from './lib/site'
 import { AddGamePage } from './pages/add-game'
 import { BringPage } from './pages/bring'
 import { EveningIndex, EveningLayout } from './pages/evening'
@@ -6,6 +8,7 @@ import { EditEveningPage, NewEveningPage } from './pages/evening-form'
 import { GamePage } from './pages/game'
 import { GroupPage } from './pages/group'
 import { HomePage } from './pages/home'
+import { HowPage } from './pages/how'
 import { InstallPage } from './pages/install'
 import { ReplyPage } from './pages/invitation'
 import { LibraryPage } from './pages/library'
@@ -18,6 +21,11 @@ import { VotePage } from './pages/vote'
 import { Problem, SecondaryLink } from './ui/kit'
 
 function Root() {
+  const { pathname } = useLocation()
+  // Avant les écrans, pour qu'ils puissent poser leur propre titre (les fiches de score, par exemple).
+  useLayoutEffect(() => {
+    document.title = publicPage(pathname)?.title ?? `${NAME}, vos soirées jeux`
+  }, [pathname])
   return (
     <>
       <Outlet />
@@ -41,6 +49,7 @@ export const router = createBrowserRouter([
       { path: '/connexion', element: <LoginPage /> },
       { path: '/bienvenue', element: <WelcomePage /> },
       { path: '/profil', element: <ProfilePage /> },
+      { path: '/comment-ca-marche', element: <HowPage /> },
       { path: '/confidentialite', element: <PrivacyPage /> },
       { path: '/installer', element: <InstallPage /> },
       { path: '/jeux', element: <LibraryPage /> },

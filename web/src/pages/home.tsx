@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { useEvenings, useMe } from '@/lib/api'
 import { day, hour, moment } from '@/lib/dates'
 import { placeOf } from '@/lib/share'
+import { firstVisit, NAME } from '@/lib/site'
 import type { Evening } from '@/lib/types'
 import { InstallHint } from '@/ui/install-hint'
 import { Loading, Page, PrimaryLink, Problem, Secondary, SecondaryLink } from '@/ui/kit'
@@ -17,12 +18,10 @@ function Row({ evening }: { evening: Evening }) {
   return (
     <Link
       to={`/s/${evening.slug}`}
-      className="flex items-center gap-3 rounded-3xl bg-soft px-4.5 py-3.5 text-ink no-underline"
+      className="flex items-center gap-3 rounded-row bg-soft px-4.5 py-3.5 text-ink no-underline"
     >
       <span className="min-w-0 flex-1">
-        <strong className="block text-lg leading-tight">
-          {evening.dates ? 'Date à choisir' : `${d.weekday} ${d.date}`}
-        </strong>
+        <strong className="block text-strong">{evening.dates ? 'Date à choisir' : `${d.weekday} ${d.date}`}</strong>
         <span className="text-sec">
           {evening.cancelled
             ? 'Annulée'
@@ -51,7 +50,7 @@ function Rows({ title, evenings }: { title: string; evenings: Evening[] }) {
   if (evenings.length === 0) return null
   return (
     <section className="flex flex-col gap-2.5">
-      <h2 className="text-2xl font-extrabold">{title}</h2>
+      <h2 className="text-section">{title}</h2>
       {evenings.map((e) => (
         <Row key={e.slug} evening={e} />
       ))}
@@ -62,7 +61,8 @@ function Rows({ title, evenings }: { title: string; evenings: Evening[] }) {
 export function HomePage() {
   const me = useMe()
   const evenings = useEvenings()
-  if (me.isPending || evenings.isPending) return <Loading />
+  // Le serveur a déjà affiché l'accueil : on le garde pendant le chargement.
+  if (me.isPending || evenings.isPending) return firstVisit && !me.data ? <Landing /> : <Loading />
   if (!evenings.data)
     return (
       <Problem message={evenings.error?.message ?? ''}>
@@ -91,10 +91,10 @@ export function HomePage() {
     <>
       <Page title="Mes soirées">
         <Rows title="À venir" evenings={others} />
-        <div className="flex flex-col gap-4 rounded-[34px] bg-hero px-5 pt-6 pb-5 text-white">
+        <div className="flex flex-col gap-4 rounded-panel bg-hero px-5 pt-6 pb-5 text-white">
           <CalendarPlus size={34} />
-          <p className="text-3xl leading-none font-extrabold tracking-[-0.02em]">Et si on jouait ce week-end ?</p>
-          <p className="text-lg">Choisis une date, envoie le lien. Chacun vote, Carton dit qui ramène quoi.</p>
+          <p className="text-title">Et si on jouait ce week-end ?</p>
+          <p className="text-lead">Choisis une date, envoie le lien. Chacun vote, {NAME} dit qui ramène quoi.</p>
           <PrimaryLink to="/soirees/nouvelle">Organiser une soirée</PrimaryLink>
         </div>
         <SecondaryLink to="/jeux">
@@ -109,21 +109,25 @@ export function HomePage() {
 }
 
 /** Première visite, sans compte ni invitation. */
-function Landing() {
+export function Landing() {
   return (
     <main className="flex min-h-dvh flex-col bg-hero px-5 pt-[max(2rem,env(safe-area-inset-top))] pb-8 text-white">
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-between gap-8">
-        <p className="text-3xl font-extrabold tracking-[-0.02em]">Carton</p>
+        <p className="text-title">{NAME}</p>
         <Logo className="mx-auto w-[min(76vw,20rem)]" />
         <div className="flex flex-col gap-4">
-          <h1 className="text-[44px] leading-[0.94] font-extrabold tracking-[-0.03em]">
-            Qui vient, à quoi on joue, qui ramène quoi
-          </h1>
-          <p className="text-lg">
-            Mettez vos jeux de société en commun. Pour chaque soirée, tout le monde vote et Carton prépare les sacs.
+          <h1 className="text-display">Qui vient, à quoi on joue, qui ramène quoi</h1>
+          <p className="text-lead">
+            Mettez vos jeux de société en commun. Pour chaque soirée, tout le monde vote et {NAME} prépare les sacs.
           </p>
           <PrimaryLink to="/connexion">Commencer</PrimaryLink>
           <p className="text-center">Tu as reçu un lien ? Ouvre-le, tu n’as pas besoin de compte.</p>
+          <Link
+            to="/comment-ca-marche"
+            className="flex h-12 items-center justify-center font-bold text-white underline underline-offset-4"
+          >
+            Voir comment ça marche
+          </Link>
         </div>
       </div>
     </main>

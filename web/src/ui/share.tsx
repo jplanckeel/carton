@@ -47,7 +47,7 @@ export function ShareSheet({ title, text, onClose }: { title: string; text: stri
   }
   return (
     <Sheet title={title} onClose={onClose}>
-      <p className="max-h-52 overflow-y-auto rounded-3xl bg-soft px-4.5 py-4 break-words whitespace-pre-line">{text}</p>
+      <p className="max-h-52 overflow-y-auto rounded-row bg-soft px-4.5 py-4 break-words whitespace-pre-line">{text}</p>
       <div className="mt-4 flex flex-col gap-2.5">
         <PrimaryAnchor href={whatsapp(text)} target="_blank" rel="noreferrer" onClick={onClose}>
           <WhatsAppIcon /> Envoyer sur WhatsApp
@@ -65,21 +65,21 @@ export function ShareSheet({ title, text, onClose }: { title: string; text: stri
   )
 }
 
-const ROW = 'flex min-h-16 items-center gap-3.5 rounded-3xl bg-soft px-4.5 py-3 text-ink no-underline'
+const ROW = 'flex min-h-16 items-center gap-3.5 rounded-row bg-soft px-4.5 py-3 text-ink no-underline'
 
 /** Ajouter la soirée à son agenda. L'agenda du téléphone passe devant. */
 export function CalendarSheet({ evening, onClose }: { evening: Evening; onClose: () => void }) {
   const google = (
     <a key="google" className={ROW} href={googleCalendar(evening)} target="_blank" rel="noreferrer" onClick={onClose}>
       <CalendarPlus size={24} />
-      <span className="text-lg font-bold">Google Agenda</span>
+      <span className="text-strong">Google Agenda</span>
     </a>
   )
   const device = (
     <a key="device" className={ROW} href={icsFile(evening)} onClick={onClose}>
       <FileDown size={24} />
       <span>
-        <strong className="block text-lg leading-tight">{isApple() ? 'Agenda Apple' : 'Agenda du téléphone'}</strong>
+        <strong className="block text-strong">{isApple() ? 'Agenda Apple' : 'Agenda du téléphone'}</strong>
         Samsung, Proton et les autres
       </span>
     </a>
@@ -90,7 +90,7 @@ export function CalendarSheet({ evening, onClose }: { evening: Evening; onClose:
         {isApple() ? [device, google] : [google, device]}
         <a className={ROW} href={outlookCalendar(evening)} target="_blank" rel="noreferrer" onClick={onClose}>
           <CalendarPlus size={24} />
-          <span className="text-lg font-bold">Outlook</span>
+          <span className="text-strong">Outlook</span>
         </a>
       </div>
       <p className="mt-4 text-sec">

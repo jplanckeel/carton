@@ -7,7 +7,7 @@ import { list, plural } from '@/lib/text'
 import type { Answer, Evening, Kind, Vote } from '@/lib/types'
 import { Box } from '@/ui/box'
 import { Field, Primary, RoundLink, useToast } from '@/ui/kit'
-import { PAWN_COLORS, Pawn } from '@/ui/pawn'
+import { DEFAULT_COLOR, PAWN_COLORS, Pawn } from '@/ui/pawn'
 import { PawnPicker } from '@/ui/pawn-picker'
 import { CalendarSheet } from '@/ui/share'
 import { DateChoices, DateList } from './dates'
@@ -67,7 +67,7 @@ export function InvitationPage({ evening }: { evening: Evening }) {
 
   const decline = (e: FormEvent) => {
     e.preventDefault()
-    const color = evening.me?.color ?? me.data?.color ?? PAWN_COLORS[4] ?? '#A9DB7C'
+    const color = evening.me?.color ?? me.data?.color ?? PAWN_COLORS[4] ?? DEFAULT_COLOR
     reply.mutate(
       { name, color, answer: 'no', moods: [] },
       {
@@ -82,7 +82,7 @@ export function InvitationPage({ evening }: { evening: Evening }) {
   return (
     <main className="flex min-h-dvh flex-col bg-hero px-5 pt-[max(1.9rem,env(safe-area-inset-top))] pb-6 text-white">
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col">
-        <p className="text-[21px] font-semibold">{evening.hostName} t’invite à jouer</p>
+        <p className="text-action">{evening.hostName} t’invite à jouer</p>
         <h1
           className="mt-2.5 leading-[0.88] font-extrabold tracking-[-0.04em] whitespace-nowrap"
           // La plus longue des deux lignes occupe toute la largeur, sans passer à la ligne.
@@ -104,7 +104,7 @@ export function InvitationPage({ evening }: { evening: Evening }) {
             ))}
           </div>
         </div>
-        <ul className="flex flex-col gap-2 text-lg font-medium">
+        <ul className="flex flex-col gap-2 text-lead font-medium">
           {evening.dates ? (
             <li className="mb-1.5">
               <DateList dates={evening.dates} tz={evening.tz} />
@@ -156,7 +156,7 @@ export function InvitationPage({ evening }: { evening: Evening }) {
           ) : (
             <>
               {declined && (
-                <p className="text-lg font-semibold">
+                <p className="text-strong">
                   {evening.dates && evening.me?.dated
                     ? 'Aucune de ces dates ne te va. Si ça change, redonne tes dates.'
                     : 'Tu as répondu que tu ne venais pas.'}
@@ -169,7 +169,7 @@ export function InvitationPage({ evening }: { evening: Evening }) {
                 <button
                   type="button"
                   onClick={() => setDeclining(true)}
-                  className="h-14 rounded-full bg-hero-2 text-[17px] font-bold text-white"
+                  className="h-14 rounded-full bg-hero-2 text-control text-white"
                 >
                   Pas cette fois
                 </button>
@@ -198,7 +198,7 @@ export function ReplyPage() {
   const taken: Record<string, string> = {}
   for (const p of evening.participants) if (p.id !== me?.id && p.answer !== 'no') taken[p.color] = p.name
   const wanted = me?.color ?? user.data?.color
-  const free = PAWN_COLORS.find((c) => !taken[c]) ?? '#FFC93C'
+  const free = PAWN_COLORS.find((c) => !taken[c]) ?? DEFAULT_COLOR
 
   const [picked, setPicked] = useState<string | null>(null)
   const [typed, setTyped] = useState<string | null>(null)
@@ -239,7 +239,7 @@ export function ReplyPage() {
         </RoundLink>
         <div className="-mt-9 flex flex-col items-center">
           <Pawn color={color} size={132} />
-          <h1 className="mt-1 text-[34px] leading-none font-extrabold tracking-[-0.02em]">Choisis ton pion</h1>
+          <h1 className="mt-1 text-headline">Choisis ton pion</h1>
         </div>
         <div className="mt-3.5 mb-4.5">
           <PawnPicker value={color} onChange={setPicked} taken={taken} />
@@ -250,7 +250,7 @@ export function ReplyPage() {
           e.preventDefault()
           send('yes')
         }}
-        className="flex-1 rounded-t-[36px] bg-bg px-5 pt-5 pb-[max(1.4rem,env(safe-area-inset-bottom))] text-ink"
+        className="flex-1 rounded-t-panel bg-bg px-5 pt-5 pb-[max(1.4rem,env(safe-area-inset-bottom))] text-ink"
       >
         <div className="mx-auto flex h-full w-full max-w-md flex-col gap-3.5">
           <Field
@@ -263,13 +263,13 @@ export function ReplyPage() {
           />
           {evening.dates && (
             <>
-              <span className="text-xl font-bold">Quel soir t’arrange ?</span>
+              <span className="text-action">Quel soir t’arrange ?</span>
               <div className="-mt-1">
                 <DateChoices dates={evening.dates} tz={evening.tz} value={dates} onChange={setDates} />
               </div>
             </>
           )}
-          <span className="text-xl font-bold">Ce soir-là, tu as envie de…</span>
+          <span className="text-action">Ce soir-là, tu as envie de…</span>
           {/* biome-ignore lint/a11y/useSemanticElements: un fieldset casserait la grille */}
           <div role="group" aria-label="Tes envies" className="-mt-1 grid grid-cols-3 gap-2">
             {WISHES.map(({ id, label, icon: Icon }) => {
@@ -280,7 +280,7 @@ export function ReplyPage() {
                   type="button"
                   aria-pressed={on}
                   onClick={() => setMoods(on ? moods.filter((m) => m !== id) : [...moods, id])}
-                  className={`token flex h-21 flex-col items-center justify-center gap-1.5 text-base font-bold ${on ? 'rounded-[18px] bg-sun text-night' : 'rounded-[34px] bg-soft text-ink'}`}
+                  className={`token flex h-21 flex-col items-center justify-center gap-1.5 text-body font-bold ${on ? 'rounded-field bg-sun text-night' : 'rounded-panel bg-soft text-ink'}`}
                 >
                   <Icon size={26} />
                   {label}
@@ -335,12 +335,12 @@ function Confirmed({ evening, onNext }: { evening: Evening; onNext: () => void }
     <div className="fixed inset-0 z-10 flex flex-col overflow-y-auto bg-hero px-5 pt-[max(3rem,env(safe-area-inset-top))] pb-6 text-white">
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col">
         <div className="mx-auto my-auto py-6">
-          <Pawn color={evening.me?.color ?? '#FFC93C'} size={210} />
+          <Pawn color={evening.me?.color ?? DEFAULT_COLOR} size={210} />
         </div>
-        <h2 className="text-[44px] leading-[0.95] font-extrabold tracking-[-0.03em]">
+        <h2 className="text-display">
           {evening.dates ? 'C’est noté' : `À ${d.weekday.toLowerCase()}`}, {evening.me?.name}
         </h2>
-        <p className="mt-3 text-lg">
+        <p className="mt-3 text-lead">
           {evening.dates
             ? `${evening.hostName} choisira la date. Reviens par le même lien pour la voir et la mettre dans ton agenda.`
             : `${evening.hostName} t’attend le ${d.date} à ${hour(evening.startsAt, evening.tz)}.`}
@@ -352,7 +352,7 @@ function Confirmed({ evening, onNext }: { evening: Evening; onNext: () => void }
           <button
             type="button"
             onClick={() => setSheet(true)}
-            className="mt-6 mb-2.5 flex h-15 items-center justify-center gap-2.5 rounded-full bg-hero-2 text-[19px] font-bold text-white"
+            className="mt-6 mb-2.5 flex h-15 items-center justify-center gap-2.5 rounded-full bg-hero-2 text-action text-white"
           >
             <CalendarPlus size={22} /> Ajouter à mon agenda
           </button>

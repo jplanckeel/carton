@@ -9,7 +9,7 @@ interface Props {
   className?: string
 }
 
-/** Un pion de jeu : c'est ainsi que Carton représente une personne. */
+/** Un pion de jeu : c'est ainsi que Sacajou représente une personne. */
 export function Pawn({ color, size = 30, outline = false, className = '' }: Props) {
   return (
     <svg
@@ -43,3 +43,5 @@ export const COLOR_NAMES: Record<string, string> = {
 }
 
 export const PAWN_COLORS = Object.keys(COLOR_NAMES)
+export const DEFAULT_COLOR = '#FFC93C'
+export const WHITE = '#F5F1FF'

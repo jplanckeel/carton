@@ -55,7 +55,7 @@ const STEPS: { id: Device; title: string; steps: ReactNode[]; note?: string }[] 
 function Steps({ steps, note }: { steps: ReactNode[]; note?: string }) {
   return (
     <>
-      <ol className="m-0 flex list-none flex-col gap-3 p-0 text-lg">
+      <ol className="m-0 flex list-none flex-col gap-3 p-0 text-lead">
         {steps.map((step, i) => (
           <li key={i} className="flex gap-3.5">
             <span
@@ -86,7 +86,7 @@ export function InstallPage() {
         </RoundLink>
       }
     >
-      <p className="text-lg">
+      <p className="text-lead">
         {installed
           ? 'C’est fait : l’app est installée ici. Ouvre-la depuis son icône.'
           : 'Une icône sur ton écran d’accueil, et l’app en plein écran. Rien à chercher dans un magasin d’apps.'}
@@ -97,16 +97,16 @@ export function InstallPage() {
         </Primary>
       )}
       {!installed && !ready && here && (
-        <section className="flex flex-col gap-4 rounded-[34px] bg-soft p-5">
-          <h2 className="text-2xl font-extrabold">{here.title}</h2>
+        <section className="flex flex-col gap-4 rounded-panel bg-soft p-5">
+          <h2 className="text-section">{here.title}</h2>
           <Steps steps={here.steps} note={here.note} />
         </section>
       )}
       <section className="mt-2 flex flex-col gap-2.5">
-        <h2 className="text-2xl font-extrabold">Sur un autre appareil</h2>
+        <h2 className="text-section">Sur un autre appareil</h2>
         {STEPS.filter((s) => s.id !== mine).map((s) => (
-          <details key={s.id} className="rounded-3xl bg-soft px-4.5 py-3.5">
-            <summary className="text-lg font-bold">{s.title}</summary>
+          <details key={s.id} className="rounded-row bg-soft px-4.5 py-3.5">
+            <summary className="text-strong">{s.title}</summary>
             <div className="mt-4 flex flex-col gap-4">
               <Steps steps={s.steps} note={s.note} />
             </div>

@@ -1,4 +1,5 @@
 import { ArrowLeft } from 'lucide-react'
+import { NAME } from '@/lib/site'
 import { Page, RoundLink } from '@/ui/kit'
 
 const FACTS = [
@@ -28,17 +29,17 @@ const FACTS = [
 export function PrivacyPage() {
   return (
     <Page
-      title="Ce que Carton garde"
+      title={`Ce que ${NAME} garde`}
       back={
         <RoundLink to="/profil" label="Retour au profil">
           <ArrowLeft size={22} />
         </RoundLink>
       }
     >
-      <dl className="flex flex-col gap-5 text-lg">
+      <dl className="flex flex-col gap-5 text-lead">
         {FACTS.map(([title, text]) => (
           <div key={title}>
-            <dt className="text-xl font-extrabold">{title}</dt>
+            <dt className="text-action">{title}</dt>
             <dd className="m-0 mt-1 text-sec">{text}</dd>
           </div>
         ))}

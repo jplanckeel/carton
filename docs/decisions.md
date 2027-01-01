@@ -60,6 +60,12 @@ Peu de tables, des requêtes précises : `pg` suffit. Les migrations sont dans l
 
 Les images de boîtes appartiennent aux éditeurs. Une fiche faite à la main reçoit une couverture dessinée à partir de son nom. Seules celles de BoardGameGeek s'affichent, depuis leur serveur et selon leurs conditions.
 
+## Les pages publiques arrivent déjà écrites
+
+Beaucoup de robots, surtout ceux des assistants IA, n'exécutent pas JavaScript et ne verraient qu'une page vide. Le contenu des trois pages publiques est donc produit à la compilation avec les composants de l'app, puis placé dans la page par le serveur. Voir [referencement.md](referencement.md).
+
+Le prix : une étape de plus à la compilation, et un écran public doit pouvoir s'afficher sans données.
+
 ## Les limites d'essais sont en mémoire
 
 Suffisant pour une instance. À déplacer dans PostgreSQL ou Redis si Carton tourne un jour sur plusieurs.
