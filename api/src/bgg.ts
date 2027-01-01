@@ -101,6 +101,11 @@ export class Bgg {
     return toGame(thing)
   }
 
+  /** Récupère plusieurs fiches d'un coup, vingt au plus. Les inconnues sont absentes. */
+  async games(ids: number[]): Promise<ImportedGame[]> {
+    return (await this.#items<Thing>(`/xmlapi2/thing?id=${ids.join(',')}&stats=1`)).map(toGame)
+  }
+
   async #items<T>(path: string): Promise<T[]> {
     if (!this.enabled) throw new BggDisabledError()
     // BoardGameGeek demande de garder les réponses et de limiter les appels :

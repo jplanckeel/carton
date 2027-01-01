@@ -7,7 +7,7 @@ import type { z } from 'zod'
 import type { Bgg } from '../bgg.ts'
 import type { Config } from '../config.ts'
 import type { SendMail } from '../mail.ts'
-import { sessionUser } from '../store/accounts.ts'
+import { sessionUser, upsertUser } from '../store/accounts.ts'
 import type { Db } from '../store/db.ts'
 import type { User } from '../types.ts'
 import { bad, malformed, needsAccount, tooMany } from './errors.ts'
@@ -57,10 +57,9 @@ export interface Visitor {
 export async function getVisitor(c: Context, s: Services): Promise<Visitor> {
   const guest = getCookie(c, GUEST.name)
   const session = getCookie(c, SESSION.name)
-  return {
-    guest: guest ? hash(guest) : null,
-    user: (session && (await sessionUser(s.db, hash(session)))) || null,
-  }
+  let user = (session && (await sessionUser(s.db, hash(session)))) || null
+  if (!user && s.config.dev && s.config.devUser) user = await upsertUser(s.db, s.config.devUser)
+  return { guest: guest ? hash(guest) : null, user }
 }
 
 /** Le compte de la personne, ou une erreur si elle n'est pas connectée. */

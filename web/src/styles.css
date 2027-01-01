@@ -42,6 +42,20 @@
   }
 }
 
+/* Sur le papier : fond blanc, et des marges dans les fiches. Sans marge de page,
+   le navigateur n'imprime pas l'adresse de la soirée, qui est un lien secret. */
+@page {
+  margin: 0;
+}
+
+@media print {
+  :root {
+    color-scheme: light;
+    --bg: #ffffff;
+    --ink: #1c1433;
+  }
+}
+
 @theme inline {
   --font-sans: "Gabarito Variable", system-ui, sans-serif;
   --color-bg: var(--bg);

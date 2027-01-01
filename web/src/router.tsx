@@ -15,6 +15,7 @@ import { LoginPage } from './pages/login'
 import { BagsPage, PlanPage } from './pages/plan'
 import { PrivacyPage } from './pages/privacy'
 import { ProfilePage, WelcomePage } from './pages/profile'
+import { ScoresPage } from './pages/scores'
 import { VotePage } from './pages/vote'
 import { Problem, SecondaryLink } from './ui/kit'
 
@@ -63,6 +64,7 @@ export const router = createBrowserRouter([
           { path: 'apporter', element: <BringPage /> },
           { path: 'programme', element: <PlanPage /> },
           { path: 'sacs', element: <BagsPage /> },
+          { path: 'scores', element: <ScoresPage /> },
           { path: 'modifier', element: <EditEveningPage /> },
         ],
       },

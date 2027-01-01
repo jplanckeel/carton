@@ -66,6 +66,17 @@ test('lit une fiche, une seule fois', async () => {
   expect(calls).toBe(1)
 })
 
+test('lit plusieurs fiches en une demande', async () => {
+  const paths: string[] = []
+  const url = await fakeBgg((req, res) => {
+    paths.push(req.url ?? '')
+    res.end(THING)
+  })
+  const found = await new Bgg('jeton', url).games([42, 43])
+  expect(found.map((g) => g.bggId)).toEqual([42])
+  expect(paths).toEqual(['/xmlapi2/thing?id=42,43&stats=1'])
+})
+
 test('met les noms les plus proches d’abord', async () => {
   const bgg = new Bgg('jeton', await fakeBgg((_, res) => res.end(SEARCH)))
   expect(await bgg.search('phare')).toEqual([

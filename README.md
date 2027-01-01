@@ -17,6 +17,7 @@ Carton organise les soirées jeux de société : on met ses jeux en commun, tout
 - **Un programme automatique.** Il tient compte des votes, du nombre de joueurs, de la durée et des envies, puis limite le nombre de personnes qui portent des boîtes.
 - **Qui ramène quoi.** Si quelqu'un annule, tout se recalcule. La liste part sur WhatsApp, pour le groupe ou personne par personne.
 - **L'agenda.** Google Agenda, Outlook, ou un fichier `.ics` pour l'iPhone et les autres.
+- **Les fiches de score.** Une par jeu du programme, à imprimer avec les noms des joueurs. Les jeux connus ont leurs propres lignes.
 - **Le soir même.** La partie en cours, la suivante, et qui a gagné.
 
 L'app s'installe sur l'écran d'accueil et suit le mode nuit du téléphone.
@@ -32,6 +33,8 @@ task dev      # http://localhost:5173
 ```
 
 Connecte-toi avec `demo@carton.local` : en développement, le code s'affiche à l'écran. L'invitation de démo est sur http://localhost:5173/s/demo-soiree-jeux, à ouvrir dans une fenêtre privée pour jouer un invité.
+
+Pour ne plus avoir à te connecter, écris `DEV_USER=demo@carton.local` (ou ton email) dans un fichier `.env.local` à la racine, puis relance `task dev`. Tous les navigateurs ouvrent alors ce compte : enlève la ligne pour jouer un invité. Hors développement, l'API refuse de démarrer avec cette variable.
 
 | Commande | Effet |
 | --- | --- |
