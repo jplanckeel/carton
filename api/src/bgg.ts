@@ -5,8 +5,9 @@
 // projets non commerciaux, et le logo « Powered by BGG » doit être affiché.
 import { decodeHTML } from 'entities'
 import { XMLParser } from 'fast-xml-parser'
+import { MAX_TAGS } from './domain/rules.ts'
 import { NotFoundError } from './store/db.ts'
-import type { BggHit, Game, Kind, Weight } from './types.ts'
+import type { BggHit, Game, Kind, Tag, Weight } from './types.ts'
 
 /** Aucun jeton n'est configuré. */
 export class BggDisabledError extends Error {}
@@ -38,7 +39,7 @@ interface Thing {
     results?: { numplayers?: string; result?: (Value & { numvotes?: string })[] }[]
   }[]
   link?: (Value & { type?: string })[]
-  statistics?: { ratings?: { averageweight?: Value } }
+  statistics?: { ratings?: { average?: Value; usersrated?: Value; averageweight?: Value } }
 }
 
 interface Found {
@@ -151,6 +152,11 @@ function toGame(t: Thing): ImportedGame {
     minAge: int(t.minage),
     steps: [],
     contents: [],
+    tags: tagsOf(t),
+    rating: {
+      average: Number(t.statistics?.ratings?.average?.value) || 0,
+      voters: int(t.statistics?.ratings?.usersrated),
+    },
     imageUrl: text(t.image),
   }
 }
@@ -166,6 +172,38 @@ function kindOf(t: Thing): Kind {
   if (has('boardgamemechanic', 'Cooperative Game')) return 'cooperatif'
   if (has('boardgamecategory', 'Party Game', 'Humor') || has('boardgamesubdomain', 'Party Games')) return 'ambiance'
   return 'strategie'
+}
+
+// Nos mots-clés, du plus parlant au moins parlant, et les catégories ou
+// mécaniques de BoardGameGeek qui y mènent.
+const TAG_SOURCES: [Tag, string[]][] = [
+  ['roles', ['Hidden Roles', 'Traitor Game']],
+  ['bluff', ['Bluffing', 'Betting and Bluffing']],
+  ['enquete', ['Deduction', 'Murder / Mystery']],
+  ['mots', ['Word Game']],
+  ['dessin', ['Line Drawing']],
+  ['mime', ['Acting']],
+  ['questions', ['Trivia']],
+  ['adresse', ['Action / Dexterity', 'Flicking', 'Stacking and Balancing']],
+  ['rapidite', ['Real-time', 'Real-Time', 'Speed Matching']],
+  ['memoire', ['Memory']],
+  ['negociation', ['Negotiation']],
+  ['encheres', ['Auction / Bidding']],
+  ['equipes', ['Team-Based Game']],
+  ['elimination', ['Player Elimination']],
+  ['des', ['Dice', 'Dice Rolling']],
+  ['construction', ['City Building', 'Territory Building', 'Tile Placement']],
+]
+
+function tagsOf(t: Thing): Tag[] {
+  const labels = new Set(
+    (t.link ?? [])
+      .filter((l) => l.type === 'boardgamecategory' || l.type === 'boardgamemechanic')
+      .map((l) => text(l.value)),
+  )
+  return TAG_SOURCES.filter(([, from]) => from.some((label) => labels.has(label)))
+    .map(([tag]) => tag)
+    .slice(0, MAX_TAGS)
 }
 
 /** Les nombres de joueurs jugés idéaux par la communauté. */

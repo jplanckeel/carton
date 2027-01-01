@@ -1,4 +1,4 @@
-import type { Kind, Weight } from './types'
+import type { Game, Kind, Tag, Weight } from './types'
 
 /** « Karim, Léa et Tom ». */
 export function list(names: string[]): string {
@@ -27,6 +27,35 @@ export const WEIGHTS: { id: Weight; label: string }[] = [
   { id: 'moyen', label: 'Moyen' },
   { id: 'costaud', label: 'Costaud' },
 ]
+
+export const TAGS: { id: Tag; label: string }[] = [
+  { id: 'bluff', label: 'Bluff' },
+  { id: 'roles', label: 'Rôles secrets' },
+  { id: 'enquete', label: 'Enquête' },
+  { id: 'mots', label: 'Mots' },
+  { id: 'dessin', label: 'Dessin' },
+  { id: 'mime', label: 'Mime' },
+  { id: 'questions', label: 'Questions' },
+  { id: 'adresse', label: 'Adresse' },
+  { id: 'rapidite', label: 'Rapidité' },
+  { id: 'memoire', label: 'Mémoire' },
+  { id: 'des', label: 'Dés' },
+  { id: 'encheres', label: 'Enchères' },
+  { id: 'negociation', label: 'Négociation' },
+  { id: 'construction', label: 'Construction' },
+  { id: 'equipes', label: 'Par équipes' },
+  { id: 'elimination', label: 'On peut être éliminé' },
+]
+
+/** Le genre puis les mots-clés : « Ambiance », « Bluff ». */
+export const flavors = (g: Pick<Game, 'kind' | 'tags'>): string[] => [
+  kindLabel(g.kind),
+  ...g.tags.map((t) => TAGS.find((x) => x.id === t)?.label ?? t),
+]
+
+/** Une recherche plutôt qu'une vidéo précise : elle marche pour tous les jeux. */
+export const rulesVideo = (name: string) =>
+  `https://www.youtube.com/results?${new URLSearchParams({ search_query: `${name} règle du jeu` })}`
 
 export const kindLabel = (k: Kind) => KINDS.find((x) => x.id === k)?.label ?? k
 export const weightLabel = (w: Weight) => WEIGHTS.find((x) => x.id === w)?.label ?? w

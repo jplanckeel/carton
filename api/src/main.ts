@@ -9,6 +9,7 @@ import { log } from './log.ts'
 import { logMail, smtpMail } from './mail.ts'
 import { cleanup } from './store/accounts.ts'
 import { openDb } from './store/db.ts'
+import { completeImports } from './store/games.ts'
 
 /** La sonde Docker : le serveur répond-il ? */
 async function health() {
@@ -45,6 +46,9 @@ async function start() {
   const tidyUp = () => cleanup(db).catch((err) => log.warn('ménage', { err }))
   tidyUp()
   const timer = setInterval(tidyUp, 6 * HOUR)
+
+  // En arrière-plan. Ce qui échoue sera repris au prochain démarrage.
+  completeImports(db, bgg).catch((err) => log.warn('fiches BoardGameGeek à compléter', { err }))
 
   const server = serve(
     {

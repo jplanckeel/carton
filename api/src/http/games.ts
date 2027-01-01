@@ -1,6 +1,6 @@
 import { Hono } from 'hono'
 import { z } from 'zod'
-import { KINDS, WEIGHTS } from '../domain/rules.ts'
+import { KINDS, MAX_TAGS, TAGS, WEIGHTS } from '../domain/rules.ts'
 import * as games from '../store/games.ts'
 import type { Game } from '../types.ts'
 import { checkLength, getUser, isOneOf, limit, readBody, type Services, tidy } from './context.ts'
@@ -19,6 +19,7 @@ const gameBody = z.strictObject({
   learn: z.int().default(0),
   minAge: z.int().default(0),
   steps: z.array(z.string()).default([]),
+  tags: z.array(z.string()).default([]),
   barcode: z.string().default(''),
 })
 
@@ -32,12 +33,14 @@ function checkGame(input: z.output<typeof gameBody>): Omit<Game, 'id' | keyof Pa
     throw bad('Vérifie l’âge et le temps d’explication.')
   if (!isOneOf(KINDS, kind)) throw bad('Choisis un genre.')
   if (!isOneOf(WEIGHTS, weight)) throw bad('Choisis une difficulté.')
+  const tags = TAGS.filter((t) => g.tags.includes(t))
+  if (tags.length !== g.tags.length || tags.length > MAX_TAGS) throw bad(`Choisis ${MAX_TAGS} mots-clés au plus.`)
   if (g.barcode && !/^\d{8,14}$/.test(g.barcode)) throw bad('Ce code-barres n’est pas valide.')
   if (g.steps.length > 6 || g.bestPlayers.length > 20) throw bad('La fiche est trop longue.')
   checkLength(g.name, 80, 'Le nom')
   checkLength(g.pitch, 200, 'L’accroche')
   checkLength(g.steps.join(''), 800, 'La règle')
-  return { ...g, kind, weight, contents: [], imageUrl: '' }
+  return { ...g, kind, weight, tags, contents: [], imageUrl: '' }
 }
 
 type Paint = Pick<Game, 'bg' | 'fg' | 'spine' | 'spineFg'>
