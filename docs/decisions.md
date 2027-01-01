@@ -74,4 +74,6 @@ Suffisant pour une instance. À déplacer dans PostgreSQL ou Redis si Carton tou
 
 La page d'impression est une page de l'app : rien à installer côté serveur, et le téléphone propose lui-même l'imprimante ou le PDF. Les lignes des jeux connus sont écrites à la main dans `api/src/domain/scores.ts`, d'après leurs règles ; les autres jeux ont une grille par manche, et les coopératifs une ligne par partie, gagnée ou perdue.
 
-Le prix : chaque jeu ajouté à la liste est un petit travail, et une extension n'a pas ses lignes.
+Aucune source libre ne donne ces lignes : l'API de BoardGameGeek ne les a pas, et les modèles des applications de score ne sont pas réutilisables. La personne qui possède un jeu écrit donc les siennes, qui passent devant celles de la liste et servent à tous ses invités.
+
+Le prix : pour un jeu inconnu, quelqu'un doit recopier sa règle une fois.

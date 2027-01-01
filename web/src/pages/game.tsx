@@ -7,6 +7,7 @@ import {
   Heart,
   History,
   House,
+  ListChecks,
   MonitorPlay,
   PencilLine,
   Rotate3d,
@@ -27,6 +28,7 @@ import { Account } from '@/ui/gate'
 import { Field, Loading, Primary, Problem, Round, Secondary, SecondaryLink, Sheet, useToast } from '@/ui/kit'
 import { Pawn } from '@/ui/pawn'
 import { RulesField, toSteps } from '@/ui/rules-field'
+import { ScoreLinesSheet } from '@/ui/score-lines'
 import { personOf } from './evening'
 
 /** La fiche ouverte depuis la ludothèque. */
@@ -40,7 +42,7 @@ function LibraryGame({ user }: { user: User }) {
   const library = useLibrary()
   const own = useOwnGame()
   const toast = useToast()
-  const [writing, setWriting] = useState(false)
+  const [writing, setWriting] = useState<'text' | 'score' | null>(null)
   if (library.isPending) return <Loading />
   const game = library.data?.find((g) => g.id === id)
   if (!game)
@@ -70,16 +72,23 @@ function LibraryGame({ user }: { user: User }) {
         label="Retour à la ludothèque"
       >
         {game.mine && (
-          <Secondary onClick={() => setWriting(true)}>
+          <Secondary onClick={() => setWriting('text')}>
             <PencilLine size={20} />
             {game.pitch || game.steps.length ? 'Modifier l’accroche et les règles' : 'Écrire l’accroche et les règles'}
+          </Secondary>
+        )}
+        {game.mine && (
+          <Secondary onClick={() => setWriting('score')}>
+            <ListChecks size={20} />
+            {game.scoreLines ? 'Modifier la fiche de score' : 'Écrire la fiche de score'}
           </Secondary>
         )}
         <Fact icon={<House size={22} />}>
           {game.mine ? (others.length ? `Chez toi, et chez ${list(others)}.` : 'Chez toi.') : `Chez ${list(others)}.`}
         </Fact>
       </Details>
-      {writing && <DescribeSheet game={game} onClose={() => setWriting(false)} />}
+      {writing === 'text' && <DescribeSheet game={game} onClose={() => setWriting(null)} />}
+      {writing === 'score' && <ScoreLinesSheet game={game} onClose={() => setWriting(null)} />}
       <div className="sticky bottom-0 border-t border-line bg-bg px-5 pt-3 pb-[max(1.1rem,env(safe-area-inset-bottom))]">
         <div className="mx-auto max-w-lg">
           {game.mine ? (

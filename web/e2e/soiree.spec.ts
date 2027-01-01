@@ -151,6 +151,12 @@ test('une soirée du début à la fin', async ({ browser }) => {
   await host.getByRole('button', { name: 'Songes' }).click()
   await expect(sheets).toHaveCount(2)
   await expect(sheets.first().getByRole('columnheader', { name: 'Tom' })).toHaveCount(0)
+  // L'hôte écrit les lignes de son jeu, pas celles des jeux de Léa.
+  await expect(host.getByRole('button', { name: 'Écrire les lignes de ce jeu' })).toHaveCount(1)
+  await host.getByRole('button', { name: 'Écrire les lignes de ce jeu' }).click()
+  await host.getByLabel('Une ligne par score').fill('Plats\nPourboires (1 pour 3)')
+  await host.getByRole('button', { name: 'Enregistrer' }).click()
+  await expect(host.getByRole('rowheader', { name: /Pourboires.*1 pour 3/ })).toBeVisible()
   await host.evaluate(() => {
     window.print = () => document.body.setAttribute('data-printed', document.title)
   })

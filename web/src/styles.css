@@ -3,7 +3,8 @@
 @import "./intro.css";
 
 /* Design system de Sacajou : couleurs, textes, arrondis et ombres. Aucun écran n'en écrit d'autres. La nuit suit le réglage du téléphone. */
-:root {
+:root,
+.paper {
   color-scheme: light;
   --bg: #ffffff;
   --ink: #1c1433;
@@ -43,6 +44,12 @@
     --lilac: #574796;
     --focus: #c9bbff;
   }
+}
+
+/* Une feuille à imprimer garde les couleurs de jour, et le navigateur ne les retire pas. */
+.paper {
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
 }
 
 /* Sur le papier : fond blanc, et des marges dans les fiches. Sans marge de page,

@@ -188,6 +188,12 @@ export const useDescribeGame = () =>
     [['library'], ['evening']],
   )
 
+export const useScoreLines = () =>
+  useAction(
+    ({ id, lines }: { id: string; lines: string[] }) => call<void>('PUT', `/collection/${id}/score`, { lines }),
+    [['library'], ['evening']],
+  )
+
 export const useCreateGroup = () => useAction((name: string) => call<Group>('POST', '/groups', { name }), [['groups']])
 
 export const useJoinGroup = (slug: string) =>

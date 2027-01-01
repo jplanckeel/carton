@@ -399,6 +399,31 @@ test('un jeu connu arrive avec les lignes de sa fiche de score', async () => {
   expect(v.games.find((g) => g.name === 'Renard')).not.toHaveProperty('scoreLines')
 })
 
+test('un propriétaire écrit les lignes de score de son jeu', async () => {
+  const [host, lea, tom] = [new Phone(), new Phone(), new Phone()]
+  await host.login('hote@example.fr', 'Jérémy')
+  await lea.login('lea@example.fr', 'Léa')
+  const game = await host.addGame('Azul', 'strategie', 2, 4, 40)
+  const path = `/api/collection/${game.id}/score`
+  await lea.text('PUT', path, { lines: ['Triche'] }, 404) // elle n'a pas ce jeu
+  await host.text('PUT', path, { lines: Array.from({ length: 16 }, (_, i) => `${i}`) }, 400)
+  await host.text('PUT', path, { lines: ['Murs', ' Murs '] }, 400)
+  await host.text('PUT', path, { lines: ['x'.repeat(61)] }, 400)
+  await host.text('PUT', path, { lines: ['Murs (2 chacun)', ' ', 'Bonus'] }, 204)
+
+  // Ses invités les voient, et son texte reste à part.
+  const { slug } = await host.json<Evening>('POST', '/api/events', night(), 201)
+  const v = await tom.json<Evening>('POST', `/api/events/${slug}/rsvp`, coming('Tom'))
+  expect(v.games).toMatchObject([{ scoreLines: ['Murs (2 chacun)', 'Bonus'], pitch: '' }])
+  await host.text('PUT', `/api/collection/${game.id}/text`, { pitch: 'De beaux carreaux.' }, 204)
+  const [mine] = await host.json<OwnedGame[]>('GET', '/api/library')
+  expect(mine).toMatchObject({ scoreLines: ['Murs (2 chacun)', 'Bonus'], pitch: 'De beaux carreaux.' })
+
+  await host.text('PUT', path, { lines: [] }, 204)
+  const [back] = await host.json<OwnedGame[]>('GET', '/api/library')
+  expect(back?.scoreLines, 'les lignes connues reviennent').toContain('Pendant la partie')
+})
+
 test('un propriétaire raconte son jeu, et ses invités le lisent', async () => {
   const [host, lea, tom] = [new Phone(), new Phone(), new Phone()]
   await host.login('hote@example.fr', 'Jérémy')
