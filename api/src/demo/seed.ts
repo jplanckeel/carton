@@ -51,7 +51,7 @@ export async function seedDemo(db: Db): Promise<void> {
 
   const catalog: { id: string; votes: Entry['votes'] }[] = []
   for (const { game, owners, votes } of entries as unknown as Entry[]) {
-    const found = await games.searchGames(db, host.id, game.name)
+    const found = await games.findGames(db, { user: host.id }, game.name)
     const known = found.find((g) => g.name === game.name && g.imageUrl === game.imageUrl)
     const { id } = known ?? (await games.createGame(db, game))
     // Une base de démo plus ancienne n'a pas encore les mots-clés.

@@ -4,6 +4,7 @@ import {
   CalendarPlus,
   Dices,
   ListOrdered,
+  PackagePlus,
   Pencil,
   ShoppingBag,
   Trophy,
@@ -132,7 +133,10 @@ export function EveningView({ evening, children }: { evening: Evening; children?
         </div>
       </section>
       <div className="mx-auto flex max-w-xl flex-col gap-6 px-5 pt-3.5 lg:w-full lg:pt-0">
-        <Tiles evening={evening} live={live} />
+        <div className="flex flex-col gap-2.5">
+          <Tiles evening={evening} live={live} />
+          {now !== 'over' && !live && <BringTile evening={evening} />}
+        </div>
         <WhoComes evening={evening} />
         {children}
       </div>
@@ -218,7 +222,9 @@ function Before({ evening, games }: { evening: Evening; games: Game[] }) {
       ) : games.length > 0 ? (
         <PrimaryLink to={`${base}/sacs`}>Voir qui ramène quoi</PrimaryLink>
       ) : (
-        !mine && <PrimaryLink to="/jeux/ajouter">Ajouter mes jeux</PrimaryLink>
+        !mine && (
+          <PrimaryLink to={evening.me?.account ? '/jeux/ajouter' : `${base}/apporter`}>Ajouter mes jeux</PrimaryLink>
+        )
       )}
       {sheet === 'invite' && (
         <ShareSheet title="Inviter à la soirée" text={invitationText(evening)} onClose={closeInvite} />
@@ -455,6 +461,29 @@ function Tiles({ evening, live }: { evening: Evening; live: boolean }) {
       {second}
       {nudge}
     </div>
+  )
+}
+
+/** Un invité sans compte n'a pas de collection : il propose ses jeux ici. */
+function BringTile({ evening }: { evening: Evening }) {
+  const { me } = evening
+  if (!me || me.account || evening.cancelled) return null
+  const names = me.brings.map((id) => gameOf(evening, id)?.name ?? '')
+  return (
+    <Link
+      to={`/s/${evening.slug}/apporter`}
+      className="flex items-center gap-3.5 rounded-[26px] bg-soft px-4 py-3.5 leading-[1.3] text-ink no-underline"
+    >
+      <PackagePlus size={24} className="flex-none" />
+      <span className="min-w-0">
+        <strong className="block text-lg leading-[1.15]">J’apporte aussi</strong>
+        {names.length === 0
+          ? 'Propose un de tes jeux'
+          : names.length > 3
+            ? `Tu proposes ${names.length} jeux`
+            : `Tu proposes ${list(names)}`}
+      </span>
+    </Link>
   )
 }
 
