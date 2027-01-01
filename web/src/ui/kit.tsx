@@ -14,7 +14,7 @@ import {
 import { Link, type LinkProps } from 'react-router'
 
 const PRIMARY =
-  'token flex h-15 w-full flex-none items-center justify-center gap-2.5 rounded-full bg-sun px-5 text-[19px] font-bold text-night no-underline disabled:opacity-60'
+  'token flex h-15 w-full flex-none items-center justify-center gap-2.5 rounded-full bg-sun px-5 text-action text-night no-underline disabled:opacity-60'
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement>
 
@@ -36,7 +36,7 @@ export function PrimaryAnchor({ className = '', children, ...props }: React.Anch
 }
 
 const SECONDARY =
-  'flex h-13 flex-none items-center justify-center gap-2 rounded-full bg-soft px-5 text-[17px] font-bold text-ink no-underline disabled:opacity-60'
+  'flex h-13 flex-none items-center justify-center gap-2 rounded-full bg-soft px-5 text-control text-ink no-underline disabled:opacity-60'
 
 export function Secondary({ className = '', type = 'button', ...props }: ButtonProps) {
   return <button type={type} className={`${SECONDARY} ${className}`} {...props} />
@@ -75,11 +75,13 @@ interface FieldProps extends InputHTMLAttributes<HTMLInputElement> {
 export function Field({ label, hint, className = '', ...props }: FieldProps) {
   const id = useId()
   return (
-    <label className={`flex min-w-0 flex-col gap-0.5 rounded-[20px] bg-soft px-4 py-2.5 text-sm text-sec ${className}`}>
+    <label
+      className={`flex min-w-0 flex-col gap-0.5 rounded-field bg-soft px-4 py-2.5 text-label text-sec ${className}`}
+    >
       {label}
       <input
         aria-describedby={hint ? id : undefined}
-        className="h-7 w-full min-w-0 appearance-none border-0 bg-transparent p-0 text-left text-[17px] font-bold text-ink outline-none placeholder:font-medium"
+        className="h-7 w-full min-w-0 appearance-none border-0 bg-transparent p-0 text-left text-control text-ink outline-none placeholder:font-medium"
         {...props}
       />
       {hint && <span id={id}>{hint}</span>}
@@ -108,7 +110,7 @@ export function Segmented<T extends string | number>({
     <div
       role="group"
       aria-label={label}
-      className={`grid auto-cols-fr grid-flow-col rounded-[30px] bg-soft p-1.25 ${className}`}
+      className={`grid auto-cols-fr grid-flow-col rounded-choice bg-soft p-1.25 ${className}`}
     >
       {options.map((o) => (
         <button
@@ -116,7 +118,7 @@ export function Segmented<T extends string | number>({
           type="button"
           aria-pressed={o.id === value}
           onClick={() => onChange(o.id)}
-          className={`flex h-12 items-center justify-center gap-2 rounded-3xl px-2 text-base font-bold transition-colors duration-200 ${
+          className={`flex h-12 items-center justify-center gap-2 rounded-row px-2 text-body font-bold transition-colors duration-200 ${
             o.id === value ? 'bg-primary text-primary-ink' : 'text-ink'
           }`}
         >
@@ -145,10 +147,10 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
         onClose()
       }}
       onClick={(e) => e.target === ref.current && onClose()}
-      className="sheet-up mx-auto mt-auto mb-0 max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-[34px] bg-bg px-5 pt-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-ink backdrop:bg-[rgb(12_6_28/0.55)] sm:mb-auto sm:rounded-[34px]"
+      className="sheet-up mx-auto mt-auto mb-0 max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-panel bg-bg px-5 pt-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-ink backdrop:bg-[rgb(12_6_28/0.55)] sm:mb-auto sm:rounded-panel"
     >
       <div className="mb-4 flex items-center justify-between gap-3">
-        <h2 className="text-[25px] leading-[1.05] font-extrabold">{title}</h2>
+        <h2 className="text-panel">{title}</h2>
         <Round label="Fermer" onClick={onClose}>
           <X size={22} />
         </Round>
@@ -174,7 +176,7 @@ export function Page({
     <main className="mx-auto flex min-h-dvh w-full max-w-xl flex-col gap-4 px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-32">
       <header className="flex items-center gap-3.5">
         {back}
-        <h1 className="flex-1 text-[28px] leading-none font-extrabold tracking-[-0.02em]">{title}</h1>
+        <h1 className="flex-1 text-title">{title}</h1>
         {action}
       </header>
       {children}
@@ -184,7 +186,7 @@ export function Page({
 
 export function Loading() {
   return (
-    <div role="status" className="flex min-h-dvh items-center justify-center text-lg text-sec">
+    <div role="status" className="flex min-h-dvh items-center justify-center text-lead text-sec">
       Un instant…
     </div>
   )
@@ -193,7 +195,7 @@ export function Loading() {
 export function Problem({ message, children }: { message: string; children?: ReactNode }) {
   return (
     <main className="mx-auto flex min-h-dvh max-w-sm flex-col items-center justify-center gap-5 px-6 text-center">
-      <p className="text-xl font-bold">{message}</p>
+      <p className="text-action">{message}</p>
       {children}
     </main>
   )
@@ -220,9 +222,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         className="pointer-events-none fixed inset-x-0 top-[max(0.75rem,env(safe-area-inset-top))] z-50 flex justify-center px-5"
       >
         {message && (
-          <p className="rounded-3xl bg-night px-5 py-3 text-center font-semibold text-white shadow-[0_10px_24px_rgb(0_0_0/0.3)]">
-            {message}
-          </p>
+          <p className="rounded-row bg-night px-5 py-3 text-center font-semibold text-white shadow-float">{message}</p>
         )}
       </div>
     </ToastContext>

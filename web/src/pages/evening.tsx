@@ -81,7 +81,7 @@ export function EveningIndex() {
 }
 
 const TILE =
-  'flex min-h-29 flex-col justify-between gap-2.5 rounded-[26px] bg-soft px-4 py-3.5 text-left leading-[1.3] text-ink no-underline'
+  'flex min-h-29 flex-col justify-between gap-2.5 rounded-row bg-soft px-4 py-3.5 text-left leading-[1.3] text-ink no-underline'
 
 function Tile({
   icon,
@@ -100,7 +100,7 @@ function Tile({
     <>
       {icon}
       <span>
-        <strong className="block text-lg leading-[1.15]">{title}</strong>
+        <strong className="block text-strong">{title}</strong>
         {text}
       </span>
     </>
@@ -127,7 +127,7 @@ export function EveningView({ evening, children }: { evening: Evening; children?
   const live = now === 'tonight' && games.length > 0 && !evening.cancelled
   return (
     <main className="pb-32 lg:mx-auto lg:grid lg:max-w-5xl lg:grid-cols-[1.2fr_1fr] lg:items-start lg:gap-8 lg:pt-8">
-      <section className="overflow-hidden rounded-b-[40px] bg-hero px-5 pt-[max(1.1rem,env(safe-area-inset-top))] pb-5.5 text-white lg:rounded-[40px]">
+      <section className="overflow-hidden rounded-b-panel bg-hero px-5 pt-[max(1.1rem,env(safe-area-inset-top))] pb-5.5 text-white lg:rounded-panel">
         <div className="mx-auto max-w-lg">
           {live ? <Tonight evening={evening} games={games} /> : <Before evening={evening} games={games} />}
         </div>
@@ -188,13 +188,13 @@ function Before({ evening, games }: { evening: Evening; games: Game[] }) {
           </button>
         </div>
       </div>
-      {evening.title && <p className="mt-4 -mb-1 text-lg font-semibold">{evening.title}</p>}
-      <h1 className="mt-3 text-[50px] leading-[0.95] font-extrabold tracking-[-0.03em]">
+      {evening.title && <p className="mt-4 -mb-1 text-strong">{evening.title}</p>}
+      <h1 className="mt-3 text-display">
         {evening.dates ? 'Quel soir' : d.weekday}
         <br />
         {evening.dates ? 'vous arrange ?' : d.date}
       </h1>
-      <p className="mt-2 text-lg">
+      <p className="mt-2 text-lead">
         {evening.cancelled
           ? 'Cette soirée est annulée.'
           : evening.dates
@@ -209,7 +209,7 @@ function Before({ evening, games }: { evening: Evening; games: Game[] }) {
       ) : games.length > 0 ? (
         <Pile games={games} label={`La pile de la soirée, dans l’ordre : ${list(games.map((g) => g.name))}`} />
       ) : (
-        <p className="my-10 text-xl font-semibold">
+        <p className="my-10 text-action">
           {evening.candidates.length
             ? 'Aucun jeu ne fait l’unanimité pour l’instant. Le programme se remplira avec les votes.'
             : 'La pile est vide. Elle se remplira avec les jeux des personnes qui viennent.'}
@@ -254,17 +254,13 @@ function Tonight({ evening, games }: { evening: Evening; games: Game[] }) {
   return (
     <>
       <div className="flex h-12 items-center justify-between">
-        <span className="text-[17px] font-semibold">
-          {game ? `Partie ${at + 1} sur ${slots.length}` : 'La soirée est finie'}
-        </span>
+        <span className="text-control">{game ? `Partie ${at + 1} sur ${slots.length}` : 'La soirée est finie'}</span>
         <RoundLink to={`/s/${evening.slug}/sacs`} label="Voir les sacs" tone="hero">
           <ShoppingBag size={22} />
         </RoundLink>
       </div>
-      <h1 className="mt-3 text-[46px] leading-[0.95] font-extrabold tracking-[-0.03em]">
-        {game ? game.name : 'Merci, et à bientôt'}
-      </h1>
-      <p className="mt-2 text-lg">
+      <h1 className="mt-3 text-display">{game ? game.name : 'Merci, et à bientôt'}</h1>
+      <p className="mt-2 text-lead">
         {slot
           ? `Fin prévue vers ${hour(evening.startsAt, evening.tz, slot.end)}${slot.breakAfter ? ', puis une pause' : ''}`
           : `${plural(evening.plays.length, 'partie jouée', 'parties jouées')} ce soir`}
@@ -273,11 +269,11 @@ function Tonight({ evening, games }: { evening: Evening; games: Game[] }) {
         {slots.map((s, i) => (
           <div
             key={s.gameId}
-            className="h-3 overflow-hidden rounded-md bg-hero-2"
+            className="h-3 overflow-hidden rounded-full bg-hero-2"
             style={{ flex: `${s.end - s.start} 1 0` }}
           >
             <div
-              className="h-full rounded-md bg-sun transition-[width] duration-500 ease-out"
+              className="h-full rounded-full bg-sun transition-[width] duration-500 ease-out"
               style={{ width: played.has(s.gameId) ? '100%' : i === at ? '40%' : '0%' }}
             />
           </div>
@@ -294,7 +290,7 @@ function Tonight({ evening, games }: { evening: Evening; games: Game[] }) {
       {game && !asking && <Primary onClick={() => setAsking(true)}>Partie terminée</Primary>}
       {game && asking && (
         <div className="flex flex-col gap-2">
-          <strong className="text-xl">Qui a gagné ?</strong>
+          <strong className="text-action">Qui a gagné ?</strong>
           <div className="grid grid-cols-[repeat(auto-fill,minmax(3.6rem,1fr))] gap-1">
             {evening.participants.filter(isComing).map((p) => (
               <button
@@ -302,7 +298,7 @@ function Tonight({ evening, games }: { evening: Evening; games: Game[] }) {
                 type="button"
                 disabled={save.isPending}
                 onClick={() => finish(p.id)}
-                className="flex h-18 min-w-0 flex-col items-center justify-center gap-0.75 rounded-[18px] bg-hero-2 px-1 text-sm font-semibold text-white"
+                className="flex h-18 min-w-0 flex-col items-center justify-center gap-0.75 rounded-field bg-hero-2 px-1 text-label font-semibold text-white"
               >
                 <Pawn color={p.color} />
                 <span className="max-w-full truncate">{p.name}</span>
@@ -472,11 +468,11 @@ function BringTile({ evening }: { evening: Evening }) {
   return (
     <Link
       to={`/s/${evening.slug}/apporter`}
-      className="flex items-center gap-3.5 rounded-[26px] bg-soft px-4 py-3.5 leading-[1.3] text-ink no-underline"
+      className="flex items-center gap-3.5 rounded-row bg-soft px-4 py-3.5 leading-[1.3] text-ink no-underline"
     >
       <PackagePlus size={24} className="flex-none" />
       <span className="min-w-0">
-        <strong className="block text-lg leading-[1.15]">J’apporte aussi</strong>
+        <strong className="block text-strong">J’apporte aussi</strong>
         {names.length === 0
           ? 'Propose un de tes jeux'
           : names.length > 3
@@ -500,7 +496,7 @@ function WhoComes({ evening }: { evening: Evening }) {
   const yes = evening.participants.filter(isComing)
   return (
     <section className="flex flex-col gap-2">
-      <h2 className="text-2xl font-extrabold">
+      <h2 className="text-section">
         {yes.length > 1 && !evening.dates ? `${yes.length} personnes viennent` : 'Qui vient ?'}
       </h2>
       <ul className="flex flex-col">
@@ -511,7 +507,7 @@ function WhoComes({ evening }: { evening: Evening }) {
               size={28}
               outline={p.answer === 'pending' || p.answer === 'no'}
             />
-            <span className={`text-lg font-bold ${p.answer === 'no' ? 'text-dim line-through' : ''}`}>
+            <span className={`text-strong ${p.answer === 'no' ? 'text-dim line-through' : ''}`}>
               {p.name}
               {p.id === evening.me?.id && ' (toi)'}
             </span>

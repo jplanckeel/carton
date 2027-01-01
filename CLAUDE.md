@@ -18,6 +18,7 @@ task e2e      # parcours complet dans un navigateur
 - L'app tutoie. Phrases courtes, boutons avec un verbe, erreurs qui disent quoi faire. Pas de tiret cadratin.
 - Une personne est un pion, un jeu est une boîte. L'épaisseur d'une boîte dit la durée du jeu.
 - Une seule action principale par écran : `Primary` dans `web/src/ui/kit.tsx`.
+- Textes, arrondis et ombres : ceux de `web/src/styles.css` (`text-title`, `rounded-row`…). Ceux de Tailwind (`text-lg`, `rounded-3xl`) n'existent plus : `web/src/design.test.ts` les signale.
 - Couleurs : variables de `web/src/styles.css`, jamais de code hexadécimal dans un écran, sauf les couleurs d'un jeu ou d'un pion. Tout doit marcher de nuit.
 - Le calcul du programme est dans `api/src/domain/planner.ts`, sans base ni web. Toute évolution commence par un test.
 - L'app ne recalcule rien : elle affiche ce que renvoie l'API.

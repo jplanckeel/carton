@@ -1,7 +1,8 @@
 @import "tailwindcss";
 @import "@fontsource-variable/gabarito";
+@import "./intro.css";
 
-/* Couleurs de Carton. La nuit suit le réglage du téléphone. */
+/* Design system de Sacajou : couleurs, textes, arrondis et ombres. Aucun écran n'en écrit d'autres. La nuit suit le réglage du téléphone. */
 :root {
   color-scheme: light;
   --bg: #ffffff;
@@ -19,6 +20,7 @@
   --seat-3: #d8d0ec;
   --dim: #6a6184;
   --lilac: #cfc5ee;
+  --focus: #2f6bff;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -39,6 +41,7 @@
     --seat-3: #3d3263;
     --dim: #a99dd0;
     --lilac: #574796;
+    --focus: #c9bbff;
   }
 }
 
@@ -70,9 +73,65 @@
   --color-line: var(--line);
   --color-dim: var(--dim);
   --color-lilac: var(--lilac);
+  --color-focus: var(--focus);
   --color-sun: #ffc93c;
   --color-night: #1c1433;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* Textes. Les tailles de Tailwind sont retirées : il n'y a que celles-ci. */
+  --text-*: initial;
+  --text-display: 44px; /* une seule phrase, sur le violet */
+  --text-display--line-height: 0.94;
+  --text-display--letter-spacing: -0.03em;
+  --text-display--font-weight: 800;
+  --text-headline: 38px; /* un résultat, le nom d'un jeu */
+  --text-headline--line-height: 1;
+  --text-headline--letter-spacing: -0.02em;
+  --text-headline--font-weight: 800;
+  --text-title: 28px; /* le titre d'une page */
+  --text-title--line-height: 1;
+  --text-title--letter-spacing: -0.02em;
+  --text-title--font-weight: 800;
+  --text-panel: 25px; /* le titre d'un panneau */
+  --text-panel--line-height: 1.05;
+  --text-panel--font-weight: 800;
+  --text-section: 24px;
+  --text-section--line-height: 1.1;
+  --text-section--font-weight: 800;
+  --text-action: 19px; /* le bouton principal, une question */
+  --text-action--line-height: 1.2;
+  --text-action--font-weight: 700;
+  --text-strong: 18px; /* la première ligne d'une rangée */
+  --text-strong--line-height: 1.25;
+  --text-strong--font-weight: 700;
+  --text-lead: 18px; /* la phrase sous un titre */
+  --text-lead--line-height: 1.35;
+  --text-control: 17px; /* un bouton secondaire, une saisie */
+  --text-control--line-height: 1.25;
+  --text-control--font-weight: 700;
+  --text-body: 16px;
+  --text-body--line-height: 1.35;
+  --text-detail: 15px;
+  --text-detail--line-height: 1.22;
+  --text-label: 14px; /* la plus petite taille */
+  --text-label--line-height: 1.35;
+
+  /* Arrondis, de la boîte de jeu, presque carrée, au grand panneau. */
+  --radius-*: initial;
+  --radius-box: 3px;
+  --radius-thumb: 14px;
+  --radius-field: 20px;
+  --radius-slot: 22px;
+  --radius-row: 24px;
+  --radius-choice: 28px;
+  --radius-bag: 32px;
+  --radius-panel: 34px;
+
+  /* Une ombre sous ce qui flotte, une autre sous une boîte. L'épaisseur des boutons est dans « token ». */
+  --shadow-*: initial;
+  --shadow-float: 0 10px 24px rgb(0 0 0 / 0.28);
+  --drop-shadow-*: initial;
+  --drop-shadow-box: 0 6px 8px rgb(20 8 40 / 0.28);
 }
 
 @layer base {
@@ -100,8 +159,15 @@
     cursor: not-allowed;
   }
   :focus-visible {
-    outline: 3px solid #2f6bff;
+    outline: 3px solid var(--ring, var(--focus));
     outline-offset: 2px;
+  }
+  /* Le bleu se perd sur le violet : le contour y est blanc, sauf dans un panneau ouvert par-dessus. */
+  :where(.bg-hero, .bg-nav) > * {
+    --ring: #ffffff;
+  }
+  dialog {
+    --ring: var(--focus);
   }
   ::placeholder {
     color: var(--sec);

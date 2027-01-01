@@ -11,7 +11,7 @@ export function Nav() {
   return (
     <nav
       aria-label="Navigation"
-      className="fixed bottom-[max(1.1rem,env(safe-area-inset-bottom))] left-1/2 z-20 flex -translate-x-1/2 gap-0.5 rounded-[32px] bg-nav p-1.5 whitespace-nowrap shadow-[0_10px_24px_rgb(0_0_0/0.28)]"
+      className="fixed bottom-[max(1.1rem,env(safe-area-inset-bottom))] left-1/2 z-20 flex -translate-x-1/2 gap-0.5 rounded-bag bg-nav p-1.5 whitespace-nowrap shadow-float"
     >
       {ITEMS.map(({ to, label, icon: Icon }) => (
         <NavLink

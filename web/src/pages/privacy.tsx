@@ -36,10 +36,10 @@ export function PrivacyPage() {
         </RoundLink>
       }
     >
-      <dl className="flex flex-col gap-5 text-lg">
+      <dl className="flex flex-col gap-5 text-lead">
         {FACTS.map(([title, text]) => (
           <div key={title}>
-            <dt className="text-xl font-extrabold">{title}</dt>
+            <dt className="text-action">{title}</dt>
             <dd className="m-0 mt-1 text-sec">{text}</dd>
           </div>
         ))}

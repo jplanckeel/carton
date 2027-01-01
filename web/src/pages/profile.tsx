@@ -68,7 +68,7 @@ function Groups() {
   return (
     <section className="flex flex-col gap-3">
       <div className="flex items-center justify-between">
-        <h2 className="text-2xl font-extrabold">Mes bandes</h2>
+        <h2 className="text-section">Mes bandes</h2>
         <Round label="Créer une bande" onClick={() => setOpen(true)}>
           <Plus size={22} />
         </Round>
@@ -80,10 +80,10 @@ function Groups() {
         <Link
           key={g.id}
           to={`/g/${g.slug}`}
-          className="flex items-center gap-3 rounded-3xl bg-soft px-4.5 py-3.5 text-ink no-underline"
+          className="flex items-center gap-3 rounded-row bg-soft px-4.5 py-3.5 text-ink no-underline"
         >
           <span className="min-w-0 flex-1">
-            <strong className="block truncate text-lg">{g.name}</strong>
+            <strong className="block truncate text-strong">{g.name}</strong>
             {plural(g.members.length, 'personne', 'personnes')}
           </span>
           <span className="flex">
@@ -131,7 +131,7 @@ export function ProfilePage() {
               <Groups />
             </div>
             <section className="mt-4 flex flex-col gap-2.5">
-              <h2 className="text-2xl font-extrabold">Mon compte</h2>
+              <h2 className="text-section">Mon compte</h2>
               <p className="text-sec">{user.email}</p>
               <Secondary onClick={() => logout.mutate(undefined, { onSuccess: () => navigate('/') })}>
                 <LogOut size={20} /> Me déconnecter
@@ -147,7 +147,7 @@ export function ProfilePage() {
           <Nav />
           {confirm && (
             <Sheet title="Supprimer ton compte ?" onClose={() => setConfirm(false)}>
-              <p className="mb-4 text-lg">
+              <p className="mb-4 text-lead">
                 Ta collection, les soirées que tu organises et tes votes seront effacés tout de suite, sans retour
                 possible.
               </p>
